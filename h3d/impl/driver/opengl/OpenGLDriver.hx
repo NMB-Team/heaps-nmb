@@ -1678,6 +1678,20 @@ class OpenGLDriver extends Driver {
 	}
 
 	override function discardBuffer( b : h3d.Buffer ) {
+		#if (hl && limen)
+		if( b.vbuf != null ) {
+			context.makeCurrent();
+			#if multidriver
+			@:privateAccess if( b.engine.driver != this )
+				throw "Invalid buffer context";
+			#end
+
+			// keep the buffer name captured by the VAO and invalidate only its contents
+			if( gl.tryInvalidateBufferData(b.vbuf) )
+				return;
+		}
+		#end
+
 		// retire the native buffer without allocating another managed buffer
 		if( curBuffer == b ) curBuffer = null;
 		if( curIndexBuffer == b ) curIndexBuffer = null;

@@ -27,6 +27,9 @@ class GPoint {
 	}
 }
 
+#if heaps_gl_geometry_probe
+@:build(GlGeometryProbe.build())
+#end
 private class GraphicsContent extends h3d.prim.Primitive {
 
 	var tmp : hxd.FloatBuffer;
