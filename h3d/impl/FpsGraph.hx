@@ -147,7 +147,7 @@ class FpsGraph {
 	var frameStart : Float = -1.;
 	var cpuEnd : Float = -1.;
 
-	var driver : h3d.impl.Driver;
+	var driver : h3d.impl.driver.Driver;
 	var gpuStarted : Bool = false;
 	var gpuFreeQueries : Array<h3d.impl.driver.Query> = [];
 	var gpuPendingQueries : Array<h3d.impl.driver.Query> = [];

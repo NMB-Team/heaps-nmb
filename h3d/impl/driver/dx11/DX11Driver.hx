@@ -55,6 +55,7 @@ private typedef DX11Texture = {
 	view : ShaderResourceView,
 	?depthView : DepthStencilView,
 	?readOnlyDepthView : DepthStencilView,
+	?writableStencilView : DepthStencilView,
 	rt : Array<RenderTargetView>,
 	?views : Array<ShaderResourceView>
 }
@@ -241,9 +242,9 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		depthDesc.bind = DepthStencil | ShaderResource;
 		var depth = DX11Resources.createTexture2d(depthDesc);
 		if( depth == null ) throw "Failed to create depthBuffer";
-		var depthView = DX11ResourceViews.createDepthStencilView(depth,D24_UNORM_S8_UINT, None);
-		var readOnlyDepthView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth | ReadOnlyStencil);
-		var writableStencilView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth);
+		var depthView = DX11ResourceViews.createDepthStencilViewWithFlags(depth, D24_UNORM_S8_UINT, None);
+		var readOnlyDepthView = DX11ResourceViews.createDepthStencilViewWithFlags(depth, D24_UNORM_S8_UINT, ReadOnlyDepth | ReadOnlyStencil);
+		var writableStencilView = DX11ResourceViews.createDepthStencilViewWithFlags(depth, D24_UNORM_S8_UINT, ReadOnlyDepth);
 
 		var vdesc = new ShaderResourceViewDesc();
 		vdesc.format = R24_UNORM_X8_TYPELESS;
@@ -395,9 +396,9 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		vdesc.start = 0;
 		vdesc.count = -1;
 		var srv = DX11ResourceViews.createShaderResourceView(depth,vdesc);
-		var depthView = DX11ResourceViews.createDepthStencilView(depth,D24_UNORM_S8_UINT, None);
-		var readOnlyDepthView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth | ReadOnlyStencil);
-		var writableStencilView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth);
+		var depthView = DX11ResourceViews.createDepthStencilViewWithFlags(depth, D24_UNORM_S8_UINT, None);
+		var readOnlyDepthView = DX11ResourceViews.createDepthStencilViewWithFlags(depth, D24_UNORM_S8_UINT, ReadOnlyDepth | ReadOnlyStencil);
+		var writableStencilView = DX11ResourceViews.createDepthStencilViewWithFlags(depth, D24_UNORM_S8_UINT, ReadOnlyDepth);
 		return { res : depth, view : srv, depthView : depthView, readOnlyDepthView : readOnlyDepthView, writableStencilView : writableStencilView, rt : null };
 	}
 
