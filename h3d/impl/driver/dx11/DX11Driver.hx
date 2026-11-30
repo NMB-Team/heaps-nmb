@@ -217,6 +217,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			final depth:DX11Texture = defaultDepth;
 			depth.depthView.release();
 			depth.readOnlyDepthView.release();
+			if( depth.writableStencilView != null ) depth.writableStencilView.release();
 			depth.view.release();
 			depth.res.release();
 		}
@@ -240,8 +241,9 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		depthDesc.bind = DepthStencil | ShaderResource;
 		var depth = DX11Resources.createTexture2d(depthDesc);
 		if( depth == null ) throw "Failed to create depthBuffer";
-		var depthView = DX11ResourceViews.createDepthStencilView(depth,D24_UNORM_S8_UINT, false);
-		var readOnlyDepthView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, true);
+		var depthView = DX11ResourceViews.createDepthStencilView(depth,D24_UNORM_S8_UINT, None);
+		var readOnlyDepthView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth | ReadOnlyStencil);
+		var writableStencilView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth);
 
 		var vdesc = new ShaderResourceViewDesc();
 		vdesc.format = R24_UNORM_X8_TYPELESS;
@@ -251,7 +253,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		vdesc.count = -1;
 		var shaderView = DX11ResourceViews.createShaderResourceView(depth, vdesc);
 
-		defaultDepth = { res : depth, view : shaderView, depthView : depthView, readOnlyDepthView : readOnlyDepthView, rt : null };
+		defaultDepth = { res : depth, view : shaderView, depthView : depthView, readOnlyDepthView : readOnlyDepthView, writableStencilView : writableStencilView, rt : null };
 		@:privateAccess {
 			defaultDepthInst.t = defaultDepth;
 			defaultDepthInst.width = width;
@@ -393,9 +395,10 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		vdesc.start = 0;
 		vdesc.count = -1;
 		var srv = DX11ResourceViews.createShaderResourceView(depth,vdesc);
-		var depthView = DX11ResourceViews.createDepthStencilView(depth,D24_UNORM_S8_UINT, false);
-		var readOnlyDepthView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, true);
-		return { res : depth, view : srv, depthView : depthView, readOnlyDepthView : readOnlyDepthView, rt : null };
+		var depthView = DX11ResourceViews.createDepthStencilView(depth,D24_UNORM_S8_UINT, None);
+		var readOnlyDepthView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth | ReadOnlyStencil);
+		var writableStencilView = DX11ResourceViews.createDepthStencilView(depth, D24_UNORM_S8_UINT, ReadOnlyDepth);
+		return { res : depth, view : srv, depthView : depthView, readOnlyDepthView : readOnlyDepthView, writableStencilView : writableStencilView, rt : null };
 	}
 
 	override function captureRenderBuffer( pixels : hxd.Pixels ) {
@@ -510,6 +513,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		if( tt.view != null ) tt.view.release();
 		if( tt.depthView != null ) tt.depthView.release();
 		if( tt.readOnlyDepthView != null ) tt.readOnlyDepthView.release();
+		if( tt.writableStencilView != null ) tt.writableStencilView.release();
 		if( tt.res != null ) tt.res.release();
 		if( tt.views != null )
 			for( v in tt.views )
@@ -1023,6 +1027,10 @@ class DX11Driver extends h3d.impl.driver.Driver {
 				null;
 			case ReadOnly:
 				currentDepth.readOnlyDepthView;
+			case ReadOnlyDepth if( currentDepth.writableStencilView != null ):
+				currentDepth.writableStencilView;
+			case ReadOnlyDepth:
+				currentDepth.readOnlyDepthView;
 			default:
 				currentDepth.depthView;
 			}
@@ -1106,6 +1114,10 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			case NotBound:
 				null;
 			case ReadOnly:
+				currentDepth.readOnlyDepthView;
+			case ReadOnlyDepth if( currentDepth.writableStencilView != null ):
+				currentDepth.writableStencilView;
+			case ReadOnlyDepth:
 				currentDepth.readOnlyDepthView;
 			default:
 				currentDepth.depthView;

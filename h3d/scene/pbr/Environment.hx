@@ -250,7 +250,7 @@ class Environment {
 		return env;
 	}
 
-	static var LUT_PIXELS = null;
+	static var LUT_PIXELS:hxd.Pixels = null;
 
 	public static function getDefaultLUT() {
 		var engine = h3d.Engine.getCurrent();
@@ -339,10 +339,7 @@ class Environment {
 	}
 
 	function getMipLevels() : Int {
-		var mipLevels = 1;
-		while( specular.width > 1 << (mipLevels - 1) )
-			mipLevels++;
-		return mipLevels;
+		return specular.mipLevels;
 	}
 
 	function computeIrradiance(diffuse : h3d.mat.Texture, specular : h3d.mat.Texture, env : h3d.mat.Texture) {

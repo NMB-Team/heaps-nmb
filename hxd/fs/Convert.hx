@@ -97,10 +97,26 @@ class Convert {
 	}
 
 	function save(bytes:haxe.io.Bytes) {
-		hxd.File.saveBytes(dstPath, bytes);
+		var tmp = dstPath + "." + Std.random(0x7FFFFFFF) + ".tmp";
+		hxd.File.saveBytes(tmp, bytes);
+		hxd.File.rename(tmp, dstPath);
 	}
 
 	function command(cmd:String, args:Array<String>) {
+		#if (sys || nodejs)
+		var code = nativeCommand(cmd, args);
+		#if wine
+		if (code != 0)
+			code = wineCommand(cmd, args);
+		#end
+		if (code != 0)
+			throw "Command '" + cmd + (args.length == 0 ? "" : " " + args.join(" ")) + "' failed with exit code " + code;
+		#else
+		throw "Don't know how to run command on this platform";
+		#end
+	}
+
+	function nativeCommand(cmd:String, args:Array<String>) {
 		#if (sys || nodejs)
 		#if nodejs
 		// no console window for each command on Windows (an Electron app)
@@ -109,12 +125,34 @@ class Convert {
 		#else
 		var code = Sys.command(cmd, args);
 		#end
-		if (code != 0)
-			throw "Command '" + cmd + (args.length == 0 ? "" : " " + args.join(" ")) + "' failed with exit code " + code;
-		#else
-		throw "Don't know how to run command on this platform";
+		return code;
 		#end
+		return -1;
 	}
+
+	#if wine
+	function wineCommand(cmd:String, args:Array<String>) {
+		for (i in 0...args.length) {
+			// Prefix path strings with wine mount point. Avoid possible confusion with windows-style options by checking split length
+			if (StringTools.startsWith(args[i], "/") && args[i].split("/").length > 2)
+				args[i] = 'Z:${args[i]}';
+		}
+		var pathEnv = Sys.getEnv("PATH");
+
+		for (p in pathEnv.split(":")) {
+			var path = '$p/$cmd';
+			if (!StringTools.endsWith(cmd, ".exe"))
+				path += ".exe";
+			if (sys.FileSystem.exists(path)) {
+				cmd = path;
+				break;
+			}
+		}
+		args.unshift(cmd);
+		cmd = "wine";
+		return nativeCommand(cmd, args);
+	}
+	#end
 
 	@:persistent static var converts = new Map<String, Array<Convert>>();
 
@@ -587,7 +625,7 @@ class CompressIMG extends Convert {
 		return @:privateAccess new hxd.res.Image(new hxd.fs.BytesFileSystem.BytesFileEntry(path, sys.io.File.getBytes(path)));
 	}
 
-	function runTexconv(srcPath:String, dstPath:String, args:Array<String>, outExt = "dds") {
+	function runTexconv(srcPath:String, dstPath:String, args:Array<String>, outExt = "DDS") {
 		var tmpPath = new haxe.io.Path(dstPath);
 		tmpPath.ext = "tmp." + new haxe.io.Path(srcPath).ext;
 		var input = tmpPath.toString();
@@ -672,9 +710,11 @@ class CompressIMG extends Convert {
 				args = ["-m", "1"].concat(args);
 			if (hasParam("alpha") && dstFmt == "BC1")
 				args = ["-at", ""+ Std.parseInt("" + getParam("alpha")) / 256.0].concat(args);
+			if (fix4x4) {
+				var info = getSrc().getInfo();
+				args = args.concat(["-w", "" + ((info.width + 3) & ~3), "-h", "" + ((info.height + 3) & ~3)]);
+			}
 			runTexconv(srcPath, dstPath, args);
-			if (fix4x4)
-				runTexconv(dstPath, dstPath, ["-fixbc4x4"]);
 			return cleanup();
 		}
 		var path = new haxe.io.Path(srcPath);

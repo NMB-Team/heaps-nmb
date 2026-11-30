@@ -1587,10 +1587,9 @@ class OpenGLDriver extends Driver {
 
 	static inline var STREAM_POS = #if hl 0 #else 1 #end;
 
-	private function streamData(data, pos:Int, length:Int) {
+	private function streamData(data:#if hl hl.Bytes #else Dynamic #end, pos:Int, length:Int) {
 		#if hl
-		final ptr : hl.Bytes = data;
-		return pos == 0 ? ptr : ptr.offset(pos);
+		return pos == 0 ? data : data.offset(pos);
 		#end
 		return data;
 	}
