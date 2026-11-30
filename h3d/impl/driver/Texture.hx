@@ -13,7 +13,7 @@ typedef Texture = h3d.impl.driver.vulkan.resource.VulkanImage.VulkanTexture;
 #elseif (limen && gfx_dx12)
 typedef Texture = h3d.impl.driver.dx12.resource.TextureData;
 #elseif (limen && gfx_dx11)
-typedef Texture = { res : limen.d3d11.resource.Resources.Resource, view : limen.d3d11.descriptor.ResourceViews.ShaderResourceView, ?depthView : limen.d3d11.descriptor.ResourceViews.DepthStencilView, ?readOnlyDepthView : limen.d3d11.descriptor.ResourceViews.DepthStencilView, rt : Array<limen.d3d11.descriptor.ResourceViews.RenderTargetView>, ?views : Array<limen.d3d11.descriptor.ResourceViews.ShaderResourceView> };
+typedef Texture = { res : limen.d3d11.resource.Resources.Resource, view : limen.d3d11.descriptor.ResourceViews.ShaderResourceView, ?depthView : limen.d3d11.descriptor.ResourceViews.DepthStencilView, ?readOnlyDepthView : limen.d3d11.descriptor.ResourceViews.DepthStencilView, ?writableStencilView : limen.d3d11.descriptor.ResourceViews.DepthStencilView, rt : Array<limen.d3d11.descriptor.ResourceViews.RenderTargetView>, ?views : Array<limen.d3d11.descriptor.ResourceViews.ShaderResourceView> };
 #elseif limen
 typedef Texture = { t : limen.opengl.resource.Textures.Texture, width : Int, height : Int, internalFmt : Int, pixelFmt : Int, bits : Int, bind : Int, ?uploadSizes : Map<Int, { width : Int, height : Int }> #if multidriver, driver : Driver #end };
 #elseif usegl
