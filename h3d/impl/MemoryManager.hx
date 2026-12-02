@@ -149,34 +149,38 @@ class MemoryManager {
 			if( driver.isDisposed() ) return;
 			tryFreeMemory();
 		}
-		bufferMemory += mem;
+		bufferMemory += driver.getBufferMemSize(b);
 		buffers.push(b);
 	}
 
 	function freeBuffer( b : Buffer ) {
 		if( b.vbuf == null ) return;
-		driver.disposeBuffer(b);
-		b.vbuf = null;
 		#if (hl && limen)
 		b.indexedDrawGeneration = null;
 		#end
 		// in case it was allocated with a previous memory manager
 		if( buffers.remove(b) )
-			bufferMemory -= b.getMemSize();
+		bufferMemory -= driver.getBufferMemSize(b);
+		driver.disposeBuffer(b);
+		b.vbuf = null;
+	}
+
+	@:allow(h3d.impl.InstanceBuffer)
+	function allocInstanceBuffer( b : InstanceBuffer, bytes : haxe.io.Bytes ) {
+		driver.allocInstanceBuffer(b, bytes);
+		bufferMemory += driver.getInstanceBufferMemSize(b);
+	}
+
+	@:allow(h3d.impl.InstanceBuffer)
+	function freeInstanceBuffer( b : InstanceBuffer ) {
+		bufferMemory -= driver.getInstanceBufferMemSize(b);
+		driver.disposeInstanceBuffer(b);
 	}
 
 	// ------------------------------------- TEXTURES ------------------------------------------
 
 	function memSize( t : h3d.mat.Texture ) {
-		if( t.isPlaceholder )
-			return 4; // 1x1 pixel
-		var size = 0;
-		for( i in t.residentMip...t.mipLevels ) {
-			var w = t.width >> i; if( w == 0 ) w = 1;
-			var h = t.height >> i; if( h == 0 ) h = 1;
-			size += hxd.Pixels.calcDataSize(w,h,t.format);
-		}
-		return size * t.layerCount;
+		return driver.getTextureMemSize(t);
 	}
 
 	@:allow(h3d.mat.Texture.setResidentMip)
@@ -319,7 +323,6 @@ class MemoryManager {
 		var index = t.memoryIndex;
 		if( index < 0 || textures[index] != t ) return;
 
-		driver.disposeTexture(t);
 		removeTextureEviction(t);
 		t.memoryIndex = -1;
 		var last = textures.pop();
@@ -329,6 +332,7 @@ class MemoryManager {
 		}
 
 		texMemory -= memSize(t);
+		driver.disposeTexture(t);
 	}
 
 	@:allow(h3d.mat.Texture.alloc)

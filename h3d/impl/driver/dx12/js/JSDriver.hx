@@ -139,8 +139,6 @@ class DxFrame {
 	public var commandList : CommandList;
 	public var copyAllocator : CommandAllocator;
 	public var copyCommandList : CommandList;
-	public var copyBuffer : GpuResource;
-	public var copyBufferCursor : Int = 0;
 	public var fenceValue : Int64;
 	public var toRelease : Array<Resource> = [];
 	#if ((hldx >= version("2.0.0")) || (js && dx12))
@@ -507,6 +505,7 @@ class TextureData extends ResourceData {
 	public var format : DxgiFormat;
 	public var color : h3d.Vector4;
 	public var lastUseFence : Int64;
+	public var memSize : Int;
 	var clearColorChanges : Int;
 	var cpuViewBits : Int = -1;
 	var cpuViewIndex : Int = -1;
@@ -538,9 +537,15 @@ class TextureData extends ResourceData {
 		cpuViewsMap.set(bits, idx);
 	}
 
-	public function setClearColor( c : h3d.Vector4 ) {
+	public function setClearColor( c : h3d.Vector4, format : hxd.PixelFormat ) {
 		var color = color;
-		if( clearColorChanges > 10 || (color.r == c.r && color.g == c.g && color.b == c.b && color.a == c.a) )
+		var n = switch( format ) {
+		case R8, R16F, R32F, R16U: 1;
+		case RG8, RG16F, RG16U, RG32F: 2;
+		case RGB8, RGB16F, RGB32F, RGB16U, RG11B10UF: 3;
+		default: 4;
+		}
+		if( clearColorChanges > 10 || (color.r == c.r && (n < 2 || color.g == c.g) && (n < 3 || color.b == c.b) && (n < 4 || color.a == c.a)) )
 			return false;
 		clearColorChanges++;
 		color.load(c);
@@ -751,6 +756,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	var frames : Array<DxFrame>;
 	#if ((hldx >= version("2.0.0")) || (js && dx12))
 	var textureHeap : TextureHeapAllocator;
+	var allocInfo = new ResourceAllocationInfo();
 	#end
 	var frame : DxFrame;
 	var frameFence : Fence;
@@ -819,13 +825,19 @@ class JSDriver extends h3d.impl.driver.Driver {
 	var copyQueue : CommandQueue;
 	var copyFence : Fence;
 	var copyFenceValue : Int64;
+	var copyRing : GpuResource;
+	var copyRingPtr : hl.Bytes;
+	var copyHead = 0;
+	var copyTail = 0;
+	var copySubmitted = 0;
+	var copyPending : Array<{ fence : Int64, end : Int }>;
 
 	var nativeDevice : Device;
 	var nativeFactory : Factory;
 	var nativeQueue : CommandQueue;
 	var swapChain : SwapChain;
 
-	public static var COPY_BUFFER_SIZE = 256 * 1024 * 1024; // 256 Mo per frame
+	public static var COPY_BUFFER_SIZE = 64 * 1024 * 1024; // ring shared by all frames
 	public static var TEXTURE_HEAP_SIZE = 16 * 1024 * 1024;
 	public static var DEFAULT_DEPTH_FORMAT : h3d.mat.Data.TextureFormat = Depth24Stencil8;
 	public static var DEFAULT_DEPTH_VALUE = 1.0;
@@ -983,10 +995,13 @@ class JSDriver extends h3d.impl.driver.Driver {
 				f.bufferAllocator.dispose();
 			f.bufferAllocator = new BufferAllocator(INITIAL_BUFFER_ALLOCATOR_SIZE);
 			f.readbackAllocator = new BufferAllocator(INITIAL_READBACK_ALLOCATOR_SIZE, READBACK, COPY_DEST);
-			f.copyBuffer = Driver.createCommittedResource(heap, flags, desc, GENERIC_READ, null);
-			f.copyBuffer.setName('CopyBuffer$i');
 			frames.push(f);
 		}
+		copyRing = Driver.createCommittedResource(heap, flags, desc, GENERIC_READ, null);
+		copyRing.setName("CopyRing");
+		copyRingPtr = copyRing.map(0, null);
+		copyHead = copyTail = copySubmitted = 0;
+		copyPending = [];
 		frameFence = new Fence(0, NONE);
 		fenceEvent = new WaitEvent(false);
 		directFence = new Fence(0, NONE);
@@ -1097,7 +1112,6 @@ class JSDriver extends h3d.impl.driver.Driver {
 
 		frame.copyAllocator.reset();
 		frame.copyCommandList.reset(frame.copyAllocator, null);
-		frame.copyBufferCursor = 0;
 		while( frame.toRelease.length > 0 )
 			frame.toRelease.pop().release();
 		#if ((hldx >= version("2.0.0")) || (js && dx12))
@@ -1170,7 +1184,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 			var needRebind = false;
 			for( i in 0...count ) {
 				var tex = currentRenderTargets[i];
-				if( tex != null && tex.t.setClearColor(color) ) {
+				if( tex != null && tex.t.setClearColor(color, tex.format) ) {
 					needRebind = true;
 					// update texture to use another clear value
 					var prev = tex.t;
@@ -1198,6 +1212,48 @@ class JSDriver extends h3d.impl.driver.Driver {
 		copyQueue.signal(copyFence, ++copyFenceValue);
 		copyFence.setEvent(copyFenceValue, fenceEvent);
 		fenceEvent.wait(-1);
+	}
+
+	function submitCopy() {
+		frame.copyCommandList.close();
+		copyQueue.executeCommandList(frame.copyCommandList);
+		copyQueue.signal(copyFence, ++copyFenceValue);
+		if( copyHead != copySubmitted ) {
+			copyPending.push({ fence : copyFenceValue, end : copyHead });
+			copySubmitted = copyHead;
+		}
+	}
+
+	function allocCopy( size : Int, align : Int ) {
+		while( true ) {
+			var done = copyFence.getValue();
+			while( copyPending.length > 0 && copyPending[0].fence <= done )
+				copyTail = copyPending.shift().end;
+			if( copyPending.length == 0 && copyHead == copyTail )
+				copyHead = copyTail = copySubmitted = 0;
+			var pos = copyHead;
+			if( pos % align != 0 ) pos += align - pos % align;
+			if( copyHead >= copyTail ) {
+				if( pos + size <= COPY_BUFFER_SIZE ) {
+					copyHead = pos + size;
+					return pos;
+				}
+				if( size < copyTail ) {
+					copyHead = size;
+					return 0;
+				}
+			} else if( pos + size < copyTail ) {
+				copyHead = pos + size;
+				return pos;
+			}
+			// no room: wait for the oldest submission
+			if( copyPending.length == 0 ) {
+				submitCopy();
+				frame.copyCommandList.reset(frame.copyAllocator, null);
+			}
+			copyFence.setEvent(copyPending[0].fence, fenceEvent);
+			fenceEvent.wait(-1);
+		}
 	}
 
 	function waitGpu() {
@@ -2408,8 +2464,33 @@ class JSDriver extends h3d.impl.driver.Driver {
 		buf.res.setName("InstanceBuffer");
 		var alloc = allocDynamicBuffer(bytes, dataSize);
 		frame.commandList.copyBufferRegion(buf.res, 0, alloc.resource, alloc.offset, dataSize);
+		buf.size = dataSize;
 		b.data = buf;
 	}
+
+	override function getTextureMemSize( t : h3d.mat.Texture ) {
+		return t.isPlaceholder || t.t == null || t.t.memSize == 0 ? super.getTextureMemSize(t) : t.t.memSize;
+	}
+
+	override function getBufferMemSize( b : h3d.Buffer ) {
+		var size = b.getMemSize();
+		return getCommittedBufferSize(b.flags.has(UniformBuffer) || b.flags.has(ReadWriteBuffer) ? calcCBVSize(size) : size);
+	}
+
+	override function getInstanceBufferMemSize( b : InstanceBuffer ) {
+		return b.data == null ? 0 : getCommittedBufferSize(b.data.size);
+	}
+
+	function getCommittedBufferSize( size : Int ) {
+		return size < 65536 && size & 4095 == 0 ? 65536 : (size + 4095) & ~4095;
+	}
+
+	#if ((hldx >= version("2.0.0")) || (js && dx12))
+	function getResourceSize( desc : ResourceDesc ) {
+		Dx12.getResourceAllocationInfo(desc, allocInfo);
+		return allocInfo.sizeInBytes.low;
+	}
+	#end
 
 	override function uploadInstanceBufferBytes(b : InstanceBuffer, startVertex : Int, vertexCount : Int, buf : haxe.io.Bytes, bufPos : Int ) {
 		var strideBytes = 5 * 4;
@@ -2583,7 +2664,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		var clear = null;
 		var flags = new haxe.EnumFlags();
 		if( isRT ) {
-			var color = t.t == null || t.t.color == null ? new h3d.Vector4(0,0,0,0) : t.t.color; // reuse prev color
+			var color = t.t == null || t.t.color == null ? new h3d.Vector4(0,0,0,1) : t.t.color; // reuse prev color
 			desc.flags.set(ALLOW_RENDER_TARGET);
 			clear = tmp.clearValue;
 			clear.format = desc.format;
@@ -2608,6 +2689,9 @@ class JSDriver extends h3d.impl.driver.Driver {
 		td.res = Driver.createCommittedResource(tmp.heap, flags, desc, td.state, clear);
 		if( td.res == null )
 			return null;
+		#if ((hldx >= version("2.0.0")) || (js && dx12))
+		td.memSize = placedSize > 0 ? placedSize : getResourceSize(desc);
+		#end
 
 		td.res.setName(t.name == null ? "Texture#"+t.id : t.name);
 		t.lastFrame = frameCount;
@@ -2658,6 +2742,9 @@ class JSDriver extends h3d.impl.driver.Driver {
 		tmp.clearValue.stencil= 0;
 		td.state = td.targetState = DEPTH_WRITE;
 		td.res = Driver.createCommittedResource(tmp.heap, flags, desc, DEPTH_WRITE, tmp.clearValue);
+		#if ((hldx >= version("2.0.0")) || (js && dx12))
+		td.memSize = getResourceSize(desc);
+		#end
 		return td;
 	}
 
@@ -2714,21 +2801,11 @@ class JSDriver extends h3d.impl.driver.Driver {
 		var useCopy = t.t.state == COMMON && t.t.targetState == COMMON && tmpSize <= COPY_BUFFER_SIZE;
 		var allocation, cmd;
 		if( useCopy ) {
-			var offs = frame.copyBufferCursor % textureAlignment;
-			if( offs != 0 ) frame.copyBufferCursor += textureAlignment - offs;
-			if( frame.copyBufferCursor + tmpSize > COPY_BUFFER_SIZE ) {
-				frame.copyCommandList.close();
-				copyQueue.executeCommandList(frame.copyCommandList);
-				waitCopy();
-				frame.copyAllocator.reset();
-				frame.copyCommandList.reset(frame.copyAllocator, null);
-				frame.copyBufferCursor = 0;
-			}
+			var pos = allocCopy(tmpSize, textureAlignment);
 			allocation = tmp.bufferAllocation;
-			allocation.resource = frame.copyBuffer;
-			allocation.offset = frame.copyBufferCursor;
-			allocation.cpuAddress = frame.copyBuffer.map(0, null).offset(frame.copyBufferCursor);
-			frame.copyBufferCursor += tmpSize;
+			allocation.resource = copyRing;
+			allocation.offset = pos;
+			allocation.cpuAddress = copyRingPtr.offset(pos);
 			cmd = frame.copyCommandList;
 		} else {
 			transition(t.t, COPY_DEST);
@@ -3786,9 +3863,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	function flushFrame( onResize : Bool = false ) {
 		flushQueries();
 		frame.commandList.close();
-		frame.copyCommandList.close();
-		copyQueue.executeCommandList(frame.copyCommandList);
-		copyQueue.signal(copyFence, ++copyFenceValue);
+		submitCopy();
 		directQueue.wait(copyFence, copyFenceValue);
 		directQueue.executeCommandList(frame.commandList);
 		currentPipelineState = null;
