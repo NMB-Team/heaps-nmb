@@ -4,5 +4,6 @@ package h3d.impl.driver.dx11;
 enum PipelineKind {
 	Vertex;
 	Pixel;
+	Compute;
 }
 #end

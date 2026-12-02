@@ -179,7 +179,8 @@ class UpscalingBackend {
 		return null;
 	}
 
-	public function upscale( inputs : UpscalingInputs, params : UpscalingParams, mode : UpscalingMode ) {
+	public function upscale( inputs : UpscalingInputs, params : UpscalingParams, mode : UpscalingMode ) : Bool {
+		return false;
 	}
 
 	public function releaseUpscaler() {
@@ -300,12 +301,16 @@ class Upscaling {
 		return upscaler == null ? null : upscaler.getRenderSize(mode, targetWidth, targetHeight);
 	}
 
-	public function upscale( inputs : UpscalingInputs, params : UpscalingParams, mode : UpscalingMode ) {
+	public function releaseUpscaler() {
+		upscaler?.releaseUpscaler();
+		resetHistory = true;
+	}
+
+	public function upscale( inputs : UpscalingInputs, params : UpscalingParams, mode : UpscalingMode ) : Bool {
 		if( upscaler == null )
-			return;
+			return false;
 		if( resetHistory ) {
 			params.reset = true;
-			resetHistory = false;
 		}
 		lastFrame = hxd.Timer.frameCount;
 		lastMode = mode;
@@ -313,7 +318,9 @@ class Upscaling {
 		lastInputs.depth = inputs.depth;
 		lastInputs.motionVectors = inputs.motionVectors;
 		lastInputs.output = inputs.output;
-		upscaler.upscale(inputs, params, mode);
+		var success = upscaler.upscale(inputs, params, mode);
+		resetHistory = !success;
+		return success;
 	}
 
 	public function setFrameGenMode( mode : FrameGenMode, numFramesToGenerate = 1, releaseResources = false ) : Bool {

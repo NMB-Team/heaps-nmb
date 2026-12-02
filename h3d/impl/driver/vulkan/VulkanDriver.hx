@@ -396,7 +396,8 @@ class VulkanDriver extends Driver {
 
 		ctx = VulkanRuntime.createContext(surface, queueFamily);
 		capabilities = VulkanRuntime.getCapabilities(ctx);
-		shaderCompiler = new VulkanShaderCompilerService(capabilities.apiVersion >= ((1 << 22) | (3 << 12)));
+		shaderCompiler = new VulkanShaderCompilerService(capabilities.apiVersion >= ((1 << 22) | (3 << 12)), null,
+			capabilities.shaderStorageImageWriteWithoutFormat);
 		this.queueFamily = queueFamily;
 		this.depthFormat = selectDepthFormat();
 
@@ -493,6 +494,7 @@ class VulkanDriver extends Driver {
 				inf.samples = 1;
 				inf.format = depthFormat;
 				inf.usage.set(DEPTH_STENCIL_ATTACHMENT);
+				inf.usage.set(SAMPLED);
 				inf.usage.set(TRANSFER_SRC);
 
 				var depth = ctx.createImage(inf);
@@ -635,7 +637,8 @@ class VulkanDriver extends Driver {
 	function selectDepthFormat() {
 		for( format in [D24_UNORM_S8_UINT, D32_SFLOAT_S8_UINT, D32_SFLOAT] ) {
 			final props = getFormatProperties(format);
-			final required = (cast VkFormatFeature.DEPTH_STENCIL_ATTACHMENT : Int) | (cast VkFormatFeature.TRANSFER_SRC : Int);
+			final required = (cast VkFormatFeature.DEPTH_STENCIL_ATTACHMENT : Int) | (cast VkFormatFeature.TRANSFER_SRC : Int)
+				| (cast VkFormatFeature.SAMPLED_IMAGE : Int);
 			if( (props.optimalTilingFeatures & required) == required )
 				return format;
 		}
@@ -980,10 +983,13 @@ class VulkanDriver extends Driver {
 	}
 
 	override function getDriverName( details : Bool ) {
-		if( !details || capabilities == null )
+		if( capabilities == null )
 			return "Vulkan";
+		if( !details )
+			return capabilities.deviceName;
+
 		final memoryReporting = ctx != null && ctx.hasMemoryBudget() ? "VK_EXT_memory_budget" : "allocator estimate";
-		return getRendererName() + ' (vendor 0x${StringTools.hex(capabilities.vendorId, 4)}, device 0x${StringTools.hex(capabilities.deviceId, 4)}, driver ${capabilities.driverVersion}, memory $memoryReporting)';
+		return getRendererName() + ' ${capabilities.deviceName} (vendor 0x${StringTools.hex(capabilities.vendorId, 4)}, device 0x${StringTools.hex(capabilities.deviceId, 4)}, driver ${capabilities.driverVersion}, memory $memoryReporting)';
 	}
 
 	override function getRendererName(includeHardwareVersion:Bool = true) {
@@ -1693,7 +1699,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 	override function setDepth(texture:Null<h3d.mat.Texture>, layer = 0) {
 		if( texture == null )
 			throw "Vulkan depth-only rendering requires a depth texture";
-		final depth = resolveTextureAttachment(texture, 0, 0, true);
+		final depth = resolveTextureAttachment(texture, 0, layer, true);
 		for( cached in targetSets )
 			if( cached.depth == depth && cached.depthBinding == DepthOnly && cached.colors.length == 0
 				&& cached.width == texture.width && cached.height == texture.height ) {
@@ -3047,7 +3053,11 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 				case 4: hxd.PixelFormat.RGBA32F;
 				default: throw 'Vulkan storage image $name has unsupported HxSL channel count $channels';
 				}
-				if( texture.format != expectedFormat )
+				final compatible = capabilities.shaderStorageImageWriteWithoutFormat
+					? VulkanTextureFormat.storageChannels(texture.format) == channels
+					: texture.format == expectedFormat;
+
+				if( !compatible )
 					throw 'Texture $name format ${texture.format} does not match HxSL storage-image format $expectedFormat';
 			}
 		case TArray(element, _):
@@ -3181,7 +3191,8 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 		}
 		for( index in 0...colorCount ) {
 			pipelineColorFormats[index] = currentTargetSet.colors[index].format;
-			pipelineColorMasks[index] = (currentColorMasks >> (index * 4)) & 15;
+			final targetMask = (currentColorMasks >>> (index * 4)) & 15;
+			pipelineColorMasks[index] = index == 0 || targetMask != 0 ? targetMask : currentColorMasks & 15;
 		}
 		if( colorCount > 1 && !capabilities.independentBlend )
 			for( index in 1...colorCount )

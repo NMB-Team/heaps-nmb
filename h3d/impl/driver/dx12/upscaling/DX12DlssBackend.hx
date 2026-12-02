@@ -73,7 +73,7 @@ class DX12DlssBackend extends UpscalingBackend {
 	var dlssgLastStatus = 0;
 	var resizeDlssgMode : FrameGenMode = Off;
 	var constantsFrame = -1;
-	var lastResult = 0;
+	var lastResult : DLSSResult = Ok;
 	var tagTypes : Array<DLSSBufferType> = [];
 	var tagTextures : Array<h3d.mat.Texture> = [];
 
@@ -268,7 +268,10 @@ class DX12DlssBackend extends UpscalingBackend {
 		options.mode = getMode(mode);
 		options.outputWidth = targetWidth;
 		options.outputHeight = targetHeight;
-		LimenDlss.getOptimalSettings(options, optimalSettings);
+		options.preset = DLSSPreset.PRESET_K;
+		var result : DLSSResult = cast LimenDlss.getOptimalSettings(options, optimalSettings);
+		if( result != DLSSResult.Ok )
+			return null;
 		settings.renderWidth = optimalSettings.optimalRenderWidth;
 		settings.renderHeight = optimalSettings.optimalRenderHeight;
 		return settings;
@@ -277,13 +280,15 @@ class DX12DlssBackend extends UpscalingBackend {
 	override function upscale( inputs : UpscalingInputs, params : UpscalingParams, mode : UpscalingMode ) {
 		var output = inputs.output;
 		if( !dlssReady || frameToken == null || output == null )
-			return;
+			return false;
 		options.mode = getMode(mode);
 		options.outputWidth = output.width;
 		options.outputHeight = output.height;
 		options.colorBufferHDR = params.colorBufferHDR;
-		options.preset = mode == NativeAA ? DLSSPreset.PRESET_L : DLSSPreset.PRESET_K;
-		LimenDlss.setOptions(options);
+		options.preset = DLSSPreset.PRESET_K;
+		lastResult = cast LimenDlss.setOptions(options);
+		if( lastResult != DLSSResult.Ok )
+			return false;
 
 		var cmd = driver.beginExternalCommands();
 		addTag(DLSSBufferType.COLORIN, inputs.color);
@@ -292,8 +297,9 @@ class DX12DlssBackend extends UpscalingBackend {
 		addTag(DLSSBufferType.COLOROUT, output);
 		flushTags(cmd);
 		setConstants(params);
-		lastResult = LimenDlss.evaluateFeature(frameToken, cmd, DLSSFeature.DLSS);
+		lastResult = cast LimenDlss.evaluateFeature(frameToken, cmd, DLSSFeature.DLSS);
 		driver.endExternalCommands();
+		return lastResult == DLSSResult.Ok || lastResult == DLSSResult.WarnOutOfVRAM;
 	}
 
 	override function releaseUpscaler() {
@@ -522,13 +528,12 @@ class DX12DlssBackend extends UpscalingBackend {
 	}
 
 	function debugDlss() : String {
-		var result : DLSSResult = cast lastResult;
-		if( result == DLSSResult.WarnOutOfVRAM ) {
+		if( lastResult == DLSSResult.WarnOutOfVRAM ) {
 			var mem = driver.getMemoryUsage();
 			return 'status: DLSS out of VRAM warning (${Std.int(mem.allocated / 1048576)} / ${Std.int(mem.total / 1048576)} MB)\n';
 		}
-		if( result != DLSSResult.Ok )
-			return 'status: DLSS evaluate failed ($lastResult)\n';
+		if( lastResult != DLSSResult.Ok )
+			return 'status: DLSS failed ($lastResult)\n';
 		return "";
 	}
 

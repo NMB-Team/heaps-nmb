@@ -15,6 +15,8 @@ import limen.d3d11.resource.Resources.Resource;
 import limen.d3d11.resource.Resources.ResourceBind;
 import limen.d3d11.resource.Resources.ResourceBox;
 import limen.d3d11.resource.Resources.ResourceMisc;
+import limen.d3d11.descriptor.ResourceViews.UnorderedAccessView;
+import limen.d3d11.descriptor.ResourceViews.UnorderedAccessViewDesc;
 import limen.d3d11.descriptor.ResourceViews.RenderTargetDesc;
 import limen.d3d11.descriptor.ResourceViews.RenderTargetView;
 import limen.d3d11.descriptor.ResourceViews.ShaderResourceView;
@@ -57,7 +59,8 @@ private typedef DX11Texture = {
 	?readOnlyDepthView : DepthStencilView,
 	?writableStencilView : DepthStencilView,
 	rt : Array<RenderTargetView>,
-	?views : Array<ShaderResourceView>
+	?views : Array<ShaderResourceView>,
+	?uavs : Array<UnorderedAccessView>
 }
 
 class DX11Driver extends h3d.impl.driver.Driver {
@@ -86,11 +89,17 @@ class DX11Driver extends h3d.impl.driver.Driver {
 	var currentShader : CompiledShader;
 	var currentIndex : h3d.Buffer;
 	var currentDepth : Texture;
+	var currentDepthView : DepthStencilView;
 	var currentLayout : Layout;
 	var currentTargets = new hl.NativeArray<RenderTargetView>(16);
 	var currentTargetResources = new hl.NativeArray<ShaderResourceView>(16);
 	var vertexShader : PipelineState;
 	var pixelShader : PipelineState;
+	var computeShader : PipelineState;
+	var bufferViews : Map<Int, { srv : ShaderResourceView, uav : UnorderedAccessView, storage : Resource, dirty : Bool }> = [];
+	var unorderedViews = new hl.NativeArray<UnorderedAccessView>(8);
+	var emptyResources = new hl.NativeArray<ShaderResourceView>(64);
+	var emptyUnorderedViews = new hl.NativeArray<UnorderedAccessView>(8);
 	var currentVBuffers = new hl.NativeArray<Resource>(16);
 	var blendDesc = new hl.NativeArray<RenderTargetBlendDesc>(NTARGETS);
 	var frame : Int;
@@ -154,10 +163,15 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		currentStencilOpBits = -1;
 		if( shaders != null ) {
 			for( s in shaders ) {
-				s.fragment.shader.release();
-				s.vertex.shader.release();
-				for( l in s.layouts )
-					l.release();
+				for( ctx in [s.vertex, s.fragment, s.compute] ) {
+					if( ctx == null ) continue;
+					ctx.shader.release();
+					if( ctx.globals != null ) ctx.globals.release();
+					if( ctx.params != null ) ctx.params.release();
+				}
+				if( s.layouts != null )
+					for( l in s.layouts )
+						l.release();
 				s.layouts = [];
 			}
 		}
@@ -172,6 +186,8 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		samplerStates = new Map();
 		vertexShader = new PipelineState(Vertex);
 		pixelShader = new PipelineState(Pixel);
+		computeShader = new PipelineState(Compute);
+		currentShader = null;
 		colorMaskIndexes = new Map();
 
 		try
@@ -369,9 +385,15 @@ class DX11Driver extends h3d.impl.driver.Driver {
 
 	override function allocBuffer(b:Buffer):GPUBuffer {
 		var size = b.getMemSize();
-		var res = b.flags.has(UniformBuffer) ? DX11Resources.createBuffer(size, Dynamic, ConstantBuffer, CpuWrite, None, 0, null) :
-				DX11Resources.createBuffer(size, Default, b.flags.has(IndexBuffer) ? IndexBuffer : VertexBuffer, None, None, 0, null);
-		if( res == null ) return null;
+		var res = if( b.flags.has(UniformBuffer) && !b.flags.has(ReadWriteBuffer) )
+			DX11Resources.createBuffer(size, Dynamic, ConstantBuffer, CpuWrite, None, 0, null);
+		else if( b.flags.has(IndexBuffer) )
+			DX11Resources.createBuffer(size, Default, IndexBuffer, None, None, 0, null);
+		else if( b.flags.has(ReadWriteBuffer) )
+			DX11Resources.createBuffer(size, Default, ShaderResource | UnorderedAccess, None, BufferStructured, b.format.strideBytes, null);
+		else
+			DX11Resources.createBuffer(size, Default, VertexBuffer, None, None, 0, null);
+
 		return res;
 	}
 
@@ -470,6 +492,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 
 		desc.usage = Default;
 		desc.bind = ShaderResource;
+		if( t.flags.has(Writable) ) desc.bind |= UnorderedAccess;
 		desc.mipLevels = mips;
 		if( rt )
 			desc.bind |= RenderTarget;
@@ -511,6 +534,9 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		var tt:DX11Texture = t.t;
 		if( tt == null ) return;
 		t.t = null;
+		if( tt.uavs != null )
+			for( view in tt.uavs )
+				if( view != null ) view.release();
 		if( tt.view != null ) tt.view.release();
 		if( tt.depthView != null ) tt.depthView.release();
 		if( tt.readOnlyDepthView != null ) tt.readOnlyDepthView.release();
@@ -527,6 +553,14 @@ class DX11Driver extends h3d.impl.driver.Driver {
 	}
 
 	override function disposeBuffer(b:Buffer) {
+		var views = bufferViews.get(b.id);
+		if( views != null ) {
+			if( views.srv != null ) views.srv.release();
+			if( views.uav != null ) views.uav.release();
+			if( views.storage != null ) views.storage.release();
+			bufferViews.remove(b.id);
+		}
+
 		(cast b.vbuf : Resource).release();
 	}
 
@@ -549,14 +583,22 @@ class DX11Driver extends h3d.impl.driver.Driver {
 
 	override function uploadIndexData(i:Buffer, startIndice:Int, indiceCount:Int, buf:hxd.IndexBuffer, bufPos:Int) {
 		if( hasDeviceError ) return;
+
+		var views = bufferViews.get(i.id);
+		if( views != null ) views.dirty = true;
+
 		var bits = i.format.strideBytes >> 1;
 		updateBuffer((cast i.vbuf : Resource), hl.Bytes.getArray(buf.getNative()).offset(bufPos << bits), startIndice << bits, indiceCount << bits);
 	}
 
 	override function uploadBufferData(b:Buffer, startVertex:Int, vertexCount:Int, buf:hxd.FloatBuffer, bufPos:Int) {
 		if( hasDeviceError ) return;
+
+		var views = bufferViews.get(b.id);
+		if( views != null ) views.dirty = true;
+
 		var data = hl.Bytes.getArray(buf.getNative()).offset(bufPos<<2);
-		if( b.flags.has(UniformBuffer) ) {
+		if( b.flags.has(UniformBuffer) && !b.flags.has(ReadWriteBuffer) ) {
 			if( startVertex != 0 ) throw "assert";
 			final vbuf:Resource = b.vbuf;
 			var ptr = vbuf.map(0, WriteDiscard, true, null);
@@ -570,7 +612,11 @@ class DX11Driver extends h3d.impl.driver.Driver {
 
 	override function uploadBufferBytes(b:Buffer, startVertex:Int, vertexCount:Int, buf:haxe.io.Bytes, bufPos:Int) {
 		if( hasDeviceError ) return;
-		if( b.flags.has(UniformBuffer) ) {
+
+		var views = bufferViews.get(b.id);
+		if( views != null ) views.dirty = true;
+
+		if( b.flags.has(UniformBuffer) && !b.flags.has(ReadWriteBuffer) ) {
 			if( startVertex != 0 ) throw "assert";
 			final vbuf:Resource = b.vbuf;
 			var ptr = vbuf.map(0, WriteDiscard, true, null);
@@ -853,7 +899,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		}
 	}
 
-	function getBinaryPayload( vertex : Bool, code : String ) {
+	function getBinaryPayload( kind : hxsl.Ast.FunctionKind, code : String ) {
 		var bin = code.indexOf("//BIN=");
 		if( bin >= 0 ) {
 			var end = code.indexOf("#", bin);
@@ -864,10 +910,16 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			var bytes = shaderCache.resolveShaderBinary(code, shaderVersion);
 			if( bytes != null ) {
 				try {
-					var sh = vertex ? DX11Shaders.createVertexShader(bytes) : DX11Shaders.createPixelShader(bytes);
+					var sh = switch( kind ) {
+					case Vertex: DX11Shaders.createVertexShader(bytes);
+					case Fragment: DX11Shaders.createPixelShader(bytes);
+					case Main: DX11Shaders.createComputeShader(bytes);
+					default: throw "Unsupported shader stage";
+					};
 					// shader can't be compiled !
 					if( sh == null )
 						return null;
+					sh.release();
 				}
 				catch( d : Dynamic)
 					return null;
@@ -886,11 +938,11 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		if( shader.code == null ){
 			shader.code = h.run(shader.data);
 		}
-		var bytes = getBinaryPayload(shader.kind == Vertex, shader.code);
+		var bytes = getBinaryPayload(shader.kind, shader.code);
 		if( bytes == null ) {
 			var tracing = hxd.NMBTrace.enabled();
 			if( tracing ) { hxd.NMBTrace.shaderCompile(); hxd.NMBTrace.begin("heaps.shader", "Shader Compile"); }
-			bytes = try DX11ShaderCompiler.compile(shader.code, "", "main", (shader.kind==Vertex?"vs_":"ps_") + shaderVersion, OptimizationLevel3) catch( err : String ) {
+			bytes = try DX11ShaderCompiler.compile(shader.code, "", "main", (shader.kind == Vertex ? "vs_" : shader.kind == Main ? "cs_" : "ps_") + shaderVersion, OptimizationLevel3) catch( err : String ) {
 				if( tracing ) hxd.NMBTrace.end("heaps.shader");
 				err = ~/^\(([0-9]+),([0-9]+)-([0-9]+)\)/gm.map(err, function(r) {
 					var line = Std.parseInt(r.matched(1));
@@ -906,7 +958,12 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		}
 		if( compileOnly )
 			return { s : null, bytes : bytes };
-		var s = shader.kind == Vertex ? DX11Shaders.createVertexShader(bytes) : DX11Shaders.createPixelShader(bytes);
+		var s = switch( shader.kind ) {
+		case Vertex: DX11Shaders.createVertexShader(bytes);
+		case Fragment: DX11Shaders.createPixelShader(bytes);
+		case Main: DX11Shaders.createComputeShader(bytes);
+		default: throw "Unsupported shader stage";
+		};
 		if( s == null ) {
 			if( hasDeviceError ) return null;
 			throw "Failed to create shader\n" + shader.code;
@@ -936,8 +993,37 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			p = p.next;
 		}
 		ctx.bufferCount = shader.bufferCount;
-		ctx.globals = DX11Resources.createBuffer(shader.globalsSize * 16, Dynamic, ConstantBuffer, CpuWrite, None, 0, null);
-		ctx.params = DX11Resources.createBuffer(shader.paramsSize * 16, Dynamic, ConstantBuffer, CpuWrite, None, 0, null);
+		ctx.bufferTypes = [];
+		ctx.bufferRegisters = [];
+		ctx.textureRegisters = [];
+		var cbv = 2, srv = 0, uav = 0;
+		var p = shader.buffers;
+		while( p != null ) {
+			switch( p.type ) {
+			case TBuffer(_, _, kind):
+				ctx.bufferTypes.push(kind);
+				ctx.bufferRegisters.push(switch( kind ) {
+				case Uniform: cbv++;
+				case Storage: srv++;
+				case RW: uav++;
+				default: throw "Unsupported buffer kind " + kind;
+				});
+			default: throw "Unsupported shader buffer";
+			}
+			p = p.next;
+		}
+		for( type in ctx.texturesTypes )
+			ctx.textureRegisters.push(switch( type ) {
+			case TRWTexture(_): uav++;
+			default: srv++;
+			});
+		if( uav > 8 || srv > 64 || cbv > 14 )
+			throw "Shader exceeds DX11 resource slot limits";
+
+		if( shader.globalsSize > 0 )
+			ctx.globals = DX11Resources.createBuffer(shader.globalsSize * 16, Dynamic, ConstantBuffer, CpuWrite, None, 0, null);
+		if( shader.paramsSize > 0 )
+			ctx.params = DX11Resources.createBuffer(shader.paramsSize * 16, Dynamic, ConstantBuffer, CpuWrite, None, 0, null);
 		ctx.samplersMap = [];
 
 		var samplers = new hxsl.HlslOut.Samplers();
@@ -960,13 +1046,15 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			}
 			return code;
 		}
-		return dumpShader(shader.vertex)+"\n\n"+dumpShader(shader.fragment);
+		return shader.mode == Compute ? dumpShader(shader.compute) : dumpShader(shader.vertex)+"\n\n"+dumpShader(shader.fragment);
 	}
 
 	override function hasFeature(f:Feature) {
 		return switch(f) {
-		// rendering into a single depth array slice needs a sliced DSV, which hldx does not expose
-		case Queries, BottomLeftCoords, Bindless, DepthTextureArray, ComputeShaders:
+		case ComputeShaders:
+			Driver.getSupportedVersion() >= 11;
+		// rendering into a single depth array slice needs a sliced DSV, which limen does not expose
+		case Queries, BottomLeftCoords, Bindless, DepthTextureArray:
 			false;
 		case DynamicSamplerIndex:
 			false;
@@ -1035,6 +1123,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			default:
 				currentDepth.depthView;
 			}
+			currentDepthView = depthView;
 			DX11Commands.omSetRenderTargets(1, currentTargets, depthView);
 			viewport[2] = outputWidth;
 			viewport[3] = outputHeight;
@@ -1048,13 +1137,20 @@ class DX11Driver extends h3d.impl.driver.Driver {
 
 	override function supportsRenderGraphAliasing() return false;
 
-	function unbind( res ) {
+	function unbind( texture : DX11Texture ) {
+		unbindView(texture.view);
+		if( texture.views != null )
+			for( view in texture.views )
+				if( view != null ) unbindView(view);
+	}
+
+	function unbindView( view : ShaderResourceView ) {
 		for( i in 0...64 ) {
-			if( vertexShader.resources[i] == res ) {
+			if( vertexShader.resources[i] == view ) {
 				vertexShader.resources[i] = null;
 				DX11Commands.vsSetShaderResources(i, 1, vertexShader.resources.getRef().offset(i));
 			}
-			if( pixelShader.resources[i] == res ) {
+			if( pixelShader.resources[i] == view ) {
 				pixelShader.resources[i] = null;
 				DX11Commands.psSetShaderResources(i, 1, pixelShader.resources.getRef().offset(i));
 			}
@@ -1100,7 +1196,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 			tex.lastFrame = frame;
 			currentTargets[i] = rt;
 			currentTargetResources[i] = target.view;
-			unbind(target.view);
+			unbind(target);
 			// prevent garbage
 			if( !tex.flags.has(WasCleared) ) {
 				tex.flags.set(WasCleared);
@@ -1124,6 +1220,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 				currentDepth.depthView;
 			}
 		}
+		currentDepthView = depthView;
 		DX11Commands.omSetRenderTargets(textures.length, currentTargets, depthView);
 		targetsCount = textures.length;
 
@@ -1143,7 +1240,8 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		currentDepth = @:privateAccess (depthBuffer == null ? null : depthBuffer.t);
 		depthBuffer.lastFrame = frame;
 		final currentDepth:DX11Texture = currentDepth;
-		unbind(currentDepth.view);
+		unbind(currentDepth);
+		currentDepthView = currentDepth.depthView;
 		DX11Commands.omSetRenderTargets(0, null, currentDepth.depthView);
 		targetsCount = 0;
 
@@ -1196,34 +1294,40 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		var s = shaders.get(shader.id);
 		if( s == null ) {
 			s = new CompiledShader();
-			var vertex = compileShader(shader.vertex);
-			var fragment = compileShader(shader.fragment);
-			if( hasDeviceError ) return false;
-			s.vertex = vertex.s;
-			s.fragment = fragment.s;
-			s.vertexBytes = vertex.bytes;
-			s.perInst = [];
-			s.layouts = new Map();
-			var format : Array<hxd.BufferFormat.BufferInput> = [];
-			var allNames = new Map();
-			var varNames = new Map();
-			var semanticNames = [];
-			for( v in shader.vertex.data.vars )
-				if( v.kind == Input ) {
-					var perInst = 0;
-					if( v.qualifiers != null )
-						for( q in v.qualifiers )
-							switch( q ) {
-							case PerInstance(k): perInst = k;
-							default:
-							}
-					s.perInst.push(perInst);
-					var t = hxd.BufferFormat.InputFormat.fromHXSL(v.type);
-					semanticNames.push(hxsl.HlslOut.semanticName(hxsl.HlslOut.varName(v, varNames, allNames)));
-					format.push({ name : v.name, type : t });
-				}
-			s.format = hxd.BufferFormat.make(format);
-			s.semanticNames = semanticNames;
+			if( shader.mode == Compute ) {
+				if( !hasFeature(ComputeShaders) ) throw "Compute shaders require DX11 feature level 11_0";
+				s.compute = compileShader(shader.compute).s;
+				if( hasDeviceError ) return false;
+			} else {
+				var vertex = compileShader(shader.vertex);
+				var fragment = compileShader(shader.fragment);
+				if( hasDeviceError ) return false;
+				s.vertex = vertex.s;
+				s.fragment = fragment.s;
+				s.vertexBytes = vertex.bytes;
+				s.perInst = [];
+				s.layouts = new Map();
+				var format : Array<hxd.BufferFormat.BufferInput> = [];
+				var allNames = new Map();
+				var varNames = new Map();
+				var semanticNames = [];
+				for( v in shader.vertex.data.vars )
+					if( v.kind == Input ) {
+						var perInst = 0;
+						if( v.qualifiers != null )
+							for( q in v.qualifiers )
+								switch( q ) {
+								case PerInstance(k): perInst = k;
+								default:
+								}
+						s.perInst.push(perInst);
+						var t = hxd.BufferFormat.InputFormat.fromHXSL(v.type);
+						semanticNames.push(hxsl.HlslOut.semanticName(hxsl.HlslOut.varName(v, varNames, allNames)));
+						format.push({ name : v.name, type : t });
+					}
+				s.format = hxd.BufferFormat.make(format);
+				s.semanticNames = semanticNames;
+			}
 			shaders.set(shader.id, s);
 			shader.releaseData();
 		}
@@ -1234,9 +1338,25 @@ class DX11Driver extends h3d.impl.driver.Driver {
 	}
 
 	function setShader( s : CompiledShader ) {
+		var wasCompute = currentShader != null && currentShader.compute != null;
 		currentShader = s;
-		DX11Commands.vsSetShader(s.vertex.shader);
-		DX11Commands.psSetShader(s.fragment.shader);
+		if( s.compute != null ) {
+			DX11Commands.omSetRenderTargets(0, null, null);
+			DX11Commands.vsSetShaderResources(0, 64, emptyResources);
+			DX11Commands.psSetShaderResources(0, 64, emptyResources);
+			for( i in 0...64 ) {
+				vertexShader.resources[i] = null;
+				pixelShader.resources[i] = null;
+				computeShader.resources[i] = null;
+			}
+			for( i in 0...8 ) unorderedViews[i] = null;
+			DX11Commands.csSetShader(s.compute.shader);
+		} else {
+			if( wasCompute )
+				DX11Commands.omSetRenderTargets(targetsCount, currentTargets, currentDepthView);
+			DX11Commands.vsSetShader(s.vertex.shader);
+			DX11Commands.psSetShader(s.fragment.shader);
+		}
 		currentLayout = null;
 	}
 
@@ -1336,8 +1456,12 @@ class DX11Driver extends h3d.impl.driver.Driver {
 
 	override function uploadShaderBuffers(buffers:h3d.shader.Buffers, which:h3d.shader.Buffers.BufferKind) {
 		if( hasDeviceError ) return;
-		uploadBuffers(buffers, vertexShader, currentShader.vertex, buffers.vertex, which);
-		uploadBuffers(buffers, pixelShader, currentShader.fragment, buffers.fragment, which);
+		if( currentShader.compute != null )
+			uploadBuffers(buffers, computeShader, currentShader.compute, buffers.vertex, which);
+		else {
+			uploadBuffers(buffers, vertexShader, currentShader.vertex, buffers.vertex, which);
+			uploadBuffers(buffers, pixelShader, currentShader.fragment, buffers.fragment, which);
+		}
 	}
 
 	function uploadShaderBuffer( sbuffer : Resource, buffer : haxe.ds.Vector<hxd.impl.Float32>, size : Int, prevContent : hl.Bytes ) {
@@ -1368,6 +1492,8 @@ class DX11Driver extends h3d.impl.driver.Driver {
 						DX11Commands.vsSetConstantBuffers(0, 1, state.buffers);
 					case Pixel:
 						DX11Commands.psSetConstantBuffers(0, 1, state.buffers);
+					case Compute:
+						DX11Commands.csSetConstantBuffers(0, 1, state.buffers);
 					}
 				}
 			}
@@ -1381,28 +1507,77 @@ class DX11Driver extends h3d.impl.driver.Driver {
 						DX11Commands.vsSetConstantBuffers(1, 1, state.buffers.getRef().offset(1));
 					case Pixel:
 						DX11Commands.psSetConstantBuffers(1, 1, state.buffers.getRef().offset(1));
+					case Compute:
+						DX11Commands.csSetConstantBuffers(1, 1, state.buffers.getRef().offset(1));
 					}
 				}
 			}
 		case Buffers:
-			var first = -1;
-			var max = -1;
 			for( i in 0...shader.bufferCount ) {
-				var buf = buffers.buffers[i].vbuf;
-				var tid = i + 2;
-				if( buf != state.buffers[tid] ) {
-					state.buffers[tid] = buf;
-					if( first < 0 ) first = tid;
-					max = tid;
+				var buffer = buffers.buffers[i];
+				var res : Resource = buffer.vbuf;
+				var slot = shader.bufferRegisters[i];
+				switch( shader.bufferTypes[i] ) {
+				case Uniform:
+					if( !buffer.flags.has(UniformBuffer) || buffer.flags.has(ReadWriteBuffer) )
+						throw "Buffer was allocated without UniformBuffer flag";
+					if( state.buffers[slot] == res ) continue;
+					state.buffers[slot] = res;
+					switch( state.kind ) {
+					case Vertex: DX11Commands.vsSetConstantBuffers(slot, 1, state.buffers.getRef().offset(slot));
+					case Pixel: DX11Commands.psSetConstantBuffers(slot, 1, state.buffers.getRef().offset(slot));
+					case Compute: DX11Commands.csSetConstantBuffers(slot, 1, state.buffers.getRef().offset(slot));
+					}
+				case Storage, RW:
+					var views = bufferViews.get(buffer.id);
+					if( views == null ) {
+						views = { srv : null, uav : null, storage : null, dirty : true };
+						bufferViews.set(buffer.id, views);
+					}
+
+					if( shader.bufferTypes[i] == Storage ) {
+						if( !buffer.flags.has(ReadWriteBuffer) ) {
+							if( views.storage == null )
+								views.storage = DX11Resources.createBuffer(buffer.getMemSize(), Default, ShaderResource, None, BufferStructured, buffer.format.strideBytes, null);
+							if( views.dirty ) {
+								views.storage.copyResource(res);
+								views.dirty = false;
+							}
+							res = views.storage;
+						}
+
+						if( views.srv == null ) {
+							var desc = new ShaderResourceViewDesc();
+							desc.format = UNKNOWN;
+							desc.dimension = Buffer;
+							desc.count = buffer.vertices;
+							views.srv = DX11ResourceViews.createShaderResourceView(res, desc);
+						}
+
+						if( state.resources[slot] == views.srv ) continue;
+						state.resources[slot] = views.srv;
+						switch( state.kind ) {
+						case Vertex: DX11Commands.vsSetShaderResources(slot, 1, state.resources.getRef().offset(slot));
+						case Pixel: DX11Commands.psSetShaderResources(slot, 1, state.resources.getRef().offset(slot));
+						case Compute:
+						}
+					} else {
+						if( !buffer.flags.has(ReadWriteBuffer) ) throw "Buffer was allocated without ReadWriteBuffer flag";
+						if( state.kind != Compute ) throw "Writable buffers require a compute shader on DX11";
+						if( views.uav == null ) {
+							var desc = new UnorderedAccessViewDesc();
+							desc.format = UNKNOWN;
+							desc.dimension = Buffer;
+							desc.elementCount = buffer.vertices;
+							views.uav = DX11ResourceViews.createUnorderedAccessView(res, desc);
+						}
+
+						unorderedViews[slot] = views.uav;
+					}
+				default:
+					throw "Unsupported buffer kind " + shader.bufferTypes[i];
 				}
 			}
-			if( max >= 0 )
-				switch( state.kind ) {
-				case Vertex:
-					DX11Commands.vsSetConstantBuffers(first,max-first+1,state.buffers.getRef().offset(first));
-				case Pixel:
-					DX11Commands.psSetConstantBuffers(first,max-first+1,state.buffers.getRef().offset(first));
-				}
 		case Textures:
 			var start = -1, max = -1;
 			var sstart = -1, smax = -1;
@@ -1438,6 +1613,26 @@ class DX11Driver extends h3d.impl.driver.Driver {
 				t.lastFrame = frame;
 
 				final texture:DX11Texture = t.t;
+				var tid = shader.textureRegisters[i];
+				if( tt.match(TRWTexture(_)) ) {
+					if( !t.flags.has(Writable) ) throw "Texture was allocated without Writable flag";
+					if( state.kind != Compute ) throw "Writable textures require a compute shader on DX11";
+					if( texture.uavs == null ) texture.uavs = [];
+					var mip = t.startingMip - t.residentMip;
+					var view = texture.uavs[mip];
+					if( view == null ) {
+						var desc = new UnorderedAccessViewDesc();
+						desc.format = getTextureFormat(t);
+						desc.dimension = t.flags.has(IsArray) || t.flags.has(Cube) ? Texture2DArray : Texture2D;
+						desc.mipSlice = mip;
+						desc.arraySize = t.layerCount;
+						view = DX11ResourceViews.createUnorderedAccessView(texture.res, desc);
+						texture.uavs[mip] = view;
+					}
+					unorderedViews[tid] = view;
+					continue;
+				}
+
 				var view = texture.view;
 				var startMip = t.startingMip - t.residentMip;
 				if( startMip > 0 ) {
@@ -1448,10 +1643,10 @@ class DX11Driver extends h3d.impl.driver.Driver {
 						texture.views[startMip] = view;
 					}
 				}
-				if( view != state.resources[i] || texture.depthView != null ) {
-					state.resources[i] = view;
-					max = i;
-					if( start < 0 ) start = i;
+				if( view != state.resources[tid] || texture.depthView != null ) {
+					state.resources[tid] = view;
+					max = tid;
+					if( start < 0 ) start = tid;
 				}
 
 				var sidx = shader.samplersMap[i];
@@ -1478,6 +1673,8 @@ class DX11Driver extends h3d.impl.driver.Driver {
 				}
 			}
 			switch( state.kind) {
+			case Compute:
+				if( smax >= 0 ) DX11Commands.csSetSamplers(sstart, smax - sstart + 1, state.samplers.getRef().offset(sstart));
 			case Vertex:
 				if( max >= 0 ) {
 					#if dxdebug
@@ -1502,6 +1699,21 @@ class DX11Driver extends h3d.impl.driver.Driver {
 				if( smax >= 0 ) DX11Commands.psSetSamplers(sstart, smax - sstart + 1, state.samplers.getRef().offset(sstart));
 			}
 		}
+	}
+
+	override function computeDispatch(x:Int = 1, y:Int = 1, z:Int = 1, barrier:Bool = true) {
+		if( hasDeviceError ) return;
+
+		DX11Commands.csSetShaderResources(0, 64, computeShader.resources);
+		DX11Commands.csSetUnorderedAccessViews(0, 8, unorderedViews);
+		DX11Commands.dispatch(x, y, z);
+		memoryBarrier();
+	}
+
+	override function memoryBarrier() {
+		// d3d11 orders dispatches; release bindings before graphics reuses the resources
+		DX11Commands.csSetUnorderedAccessViews(0, 8, emptyUnorderedViews);
+		DX11Commands.csSetShaderResources(0, 64, emptyResources);
 	}
 
 	override function draw(ibuf:Buffer, startIndex:Int, ntriangles:Int) {

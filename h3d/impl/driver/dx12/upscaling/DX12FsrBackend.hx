@@ -97,9 +97,9 @@ class DX12FsrBackend extends UpscalingBackend {
 
 	override function afterCreateDevice() {
 		supported = new haxe.EnumFlags();
+		if( !LimenFsr.isAvailable() ) return;
 		var device = driver.nativeDevice;
 		postProcessDevice = new PostProcessDevice(D3D12, device);
-		if( !LimenFsr.isAvailable() ) return;
 		if( wanted.has(Upscaler) || wanted.has(FrameGen) ) {
 			initResult = LimenFsr.init(postProcessDevice, Upscaling.DEBUG ? FSRDebugLevel.WARNINGS : FSRDebugLevel.ERRORS);
 			loaded = initResult == FSRResult.Ok;
@@ -262,7 +262,7 @@ class DX12FsrBackend extends UpscalingBackend {
 		var motionVectors = inputs.motionVectors;
 		var output = inputs.output;
 		if( color?.t == null || depth?.t == null || motionVectors?.t == null || output?.t == null )
-			return;
+			return false;
 
 		var flags = 0;
 		if( p.autoExposure )
@@ -293,7 +293,7 @@ class DX12FsrBackend extends UpscalingBackend {
 				trace('FSR ${LimenFsr.getVersion(context)} context ${output.width}x${output.height}');
 		}
 		if( context == null )
-			return;
+			return false;
 
 		var cmd = driver.beginExternalCommands();
 
@@ -348,6 +348,7 @@ class DX12FsrBackend extends UpscalingBackend {
 		driver.markUsed(depth);
 		driver.markUsed(motionVectors);
 		driver.markUsed(output);
+		return res == FSRResult.Ok;
 	}
 
 	override function releaseUpscaler() {

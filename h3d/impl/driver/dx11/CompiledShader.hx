@@ -5,6 +5,7 @@ import limen.d3d11.pipeline.InputLayout.Layout;
 
 @:noCompletion
 class CompiledShader {
+	public var compute : ShaderContext;
 	public var vertex : ShaderContext;
 	public var fragment : ShaderContext;
 	public var format : hxd.BufferFormat;

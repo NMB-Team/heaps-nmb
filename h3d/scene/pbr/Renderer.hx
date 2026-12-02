@@ -536,7 +536,7 @@ class Renderer extends h3d.scene.Renderer {
 		var upscaling = ctx.engine.driver.upscaling;
 		if (upscaling.isSupported(Upscaler)) {
 			var ldr : h3d.mat.Texture = ctx.getGlobal("ldrMap");
-			var output = ctx.textures.allocTarget("upscalingOutput", ctx.engine.width, ctx.engine.height, true, ldr.format, [ Writable ]);
+			var output = ctx.textures.allocTarget("upscalingOutput", ctx.engine.width, ctx.engine.height, false, ldr.format, [ Writable ]);
 
 			var inputs = upscalingInputs;
 			inputs.color = ldr;
@@ -546,8 +546,8 @@ class Renderer extends h3d.scene.Renderer {
 
 			fillUpscalingParams(reset);
 
-			upscaling.upscale(inputs, upscalingParams, mode);
-			ctx.setGlobal("ldrMap", output);
+			if( upscaling.upscale(inputs, upscalingParams, mode) )
+				ctx.setGlobal("ldrMap", output);
 		}
 	}
 

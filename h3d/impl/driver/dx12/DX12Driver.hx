@@ -251,6 +251,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	public static var DEVICE_NAME = null;
 	public static var generation(default, null) = 0;
 	public static var DEBUG = false; // requires dxil.dll when set to true
+	public static var DRED = false;
 	public static var SUPPRESSED_MESSAGE_IDS : Array<Int> = [];
 
 	@:allow(h3d.impl)
@@ -357,6 +358,8 @@ class DX12Driver extends h3d.impl.driver.Driver {
 		psoConfigCache?.load();
 
 		var flags = DEBUG ? DriverFlags.DebugLayer : DriverFlags.None;
+		if( DRED )
+			flags = flags | DriverFlags.Dred;
 		driver = Driver.create(window, flags, DEVICE_NAME);
 		if( DEBUG ) suppressDebugMessages();
 		frames = [];
@@ -640,8 +643,8 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	}
 
 	function waitGpu() {
-		directQueue.signal(fence, ++fenceValue);
-		fence.setEvent(fenceValue, fenceEvent);
+		directQueue.signal(transitionFence, ++transitionFenceValue);
+		transitionFence.setEvent(transitionFenceValue, fenceEvent);
 		fenceEvent.wait(-1);
 	}
 

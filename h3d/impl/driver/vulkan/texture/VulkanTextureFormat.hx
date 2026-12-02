@@ -105,6 +105,15 @@ class VulkanTextureFormatCapabilities {
 }
 
 class VulkanTextureFormat {
+	public static function storageChannels(format:PixelFormat):Int {
+		return switch( format ) {
+		case R8, R16U, R16F, R32F: 1;
+		case RG8, RG16U, RG16F, RG32F: 2;
+		case RGBA, RGBA16U, RGBA16F, RGBA32F, RGB10A2: 4;
+		default: 0;
+		};
+	}
+
 	public static function resolve(format:PixelFormat):VulkanTextureFormatInfo {
 		return switch (format) {
 		case ARGB, BGRA: info(format, B8G8R8A8_UNORM, 4);

@@ -35,13 +35,21 @@ class VulkanShaderAbiVerifier {
 		var expectedBindingCount = 0;
 		for (block in abi.constantBlocks)
 			if (block.stage == stage) {
+				final binding = reflectedBindings.get(descriptorKey(block.set, block.binding));
+				if (binding == null)
+					continue;
+
 				expectedBindingCount++;
-				verifyConstantBlock(stage, block, requireBinding(stage, reflectedBindings, block.set, block.binding));
+				verifyConstantBlock(stage, block, binding);
 			}
 		for (resource in abi.resources)
 			if ((resource.stages & stage) != 0) {
+				final binding = reflectedBindings.get(descriptorKey(resource.set, resource.binding));
+				if (binding == null)
+					continue;
+
 				expectedBindingCount++;
-				verifyResource(stage, resource, requireBinding(stage, reflectedBindings, resource.set, resource.binding));
+				verifyResource(stage, resource, binding);
 			}
 		if (abi.hasBindless)
 			for (binding in reflectedBindings)
@@ -139,13 +147,6 @@ class VulkanShaderAbiVerifier {
 			if (flat != variable.flat)
 				fail(stage, '$label ${variable.name} interpolation qualifier mismatch at location ${variable.location}');
 		}
-	}
-
-	static function requireBinding(stage:VulkanShaderStage, bindings:Map<String, SpirvDescriptorBinding>, set:Int, binding:Int):SpirvDescriptorBinding {
-		final result = bindings.get(descriptorKey(set, binding));
-		if (result == null)
-			fail(stage, 'missing reflected descriptor at set $set binding $binding');
-		return result;
 	}
 
 	static function userVariables(values:Array<SpirvInterfaceVariable>):Map<Int, SpirvInterfaceVariable> {

@@ -11,6 +11,9 @@ class ShaderContext {
 	public var paramsSize : Int;
 	public var texturesCount : Int;
 	public var bufferCount : Int;
+	public var bufferTypes : Array<hxsl.Ast.BufferKind>;
+	public var bufferRegisters : Array<Int>;
+	public var textureRegisters : Array<Int>;
 	public var paramsContent : hl.Bytes;
 	public var globals : Resource;
 	public var params : Resource;

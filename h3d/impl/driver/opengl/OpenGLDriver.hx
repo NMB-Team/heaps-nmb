@@ -1404,7 +1404,7 @@ class OpenGLDriver extends Driver {
 		case Depth24Stencil8:
 			tt.internalFmt = GL.DEPTH24_STENCIL8;
 			tt.pixelFmt = GL.UNSIGNED_INT_24_8;
-			fmt = GL.DEPTH24_STENCIL8;
+			fmt = GL.DEPTH_STENCIL;
 		case Depth32:
 			tt.internalFmt = GL.DEPTH_COMPONENT32F;
 			tt.pixelFmt = GL.FLOAT;

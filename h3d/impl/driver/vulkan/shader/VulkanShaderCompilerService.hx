@@ -73,8 +73,9 @@ class VulkanShaderCompilerService {
 	final optimization:ShaderOptimizationMode;
 	final debugInfo:Bool;
 	final core13:Bool;
+	final storageImageWriteWithoutFormat:Bool;
 
-	public function new(core13:Bool = true, ?cacheBudgetBytes:Int) {
+	public function new(core13:Bool = true, ?cacheBudgetBytes:Int, storageImageWriteWithoutFormat = false) {
 		if (cacheBudgetBytes == null) {
 			final configured = Sys.getEnv("VULKAN_SHADER_CACHE_BYTES");
 			cacheBudgetBytes = configured == null ? 64 * 1024 * 1024 : Std.parseInt(configured);
@@ -83,6 +84,7 @@ class VulkanShaderCompilerService {
 			throw "Vulkan shader cache budget must be a non-negative byte count";
 		cacheBudget = cacheBudgetBytes;
 		this.core13 = core13;
+		this.storageImageWriteWithoutFormat = storageImageWriteWithoutFormat;
 		#if debug
 		optimization = None;
 		debugInfo = true;
@@ -242,6 +244,7 @@ class VulkanShaderCompilerService {
 		final output = new hxsl.GlslOut();
 		output.version = 450;
 		output.isVulkan = true;
+		output.storageImageWriteWithoutFormat = storageImageWriteWithoutFormat;
 		output.vulkanLayout = abi.glslLayout(stage);
 		final source = output.run(data.data);
 		final stageName = VulkanShaderAbi.stageName(stage).toLowerCase();

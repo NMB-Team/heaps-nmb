@@ -506,6 +506,8 @@ class Camera {
 			follow = null;
 		viewX = cam.viewX;
 		viewY = cam.viewY;
+		jitterOffsetX = cam.jitterOffsetX;
+		jitterOffsetY = cam.jitterOffsetY;
 		rightHanded = cam.rightHanded;
 		reverseDepth = cam.reverseDepth;
 		update();

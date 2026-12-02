@@ -116,6 +116,7 @@ class GlslOut {
 	public var glES : Null<Float>;
 	public var version : Null<Int>;
 	public var isVulkan : Bool;
+	public var storageImageWriteWithoutFormat : Bool = false;
 	public var vulkanLayout : VulkanGlslLayout;
 
 	/*
@@ -478,6 +479,10 @@ class GlslOut {
 			add("}");
 		case TBinop(op, e1, e2):
 			switch( [op, e1.t, e2.t] ) {
+			case [OpAssign, TSampler(_), _] if( isVulkan && vulkanLayout != null && vulkanLayout.bindless != null ):
+				addValue(bindlessSamplerHandle(e1), tabs);
+				add(" = ");
+				addValue(bindlessSamplerHandle(e2), tabs);
 			case [OpAssignOp(OpMult) | OpMult, TVec(3,VFloat), TMat3x4]:
 				decl(MAT34);
 				decl("vec3 m3x4mult( vec3 v, _mat3x4 m) { vec4 ve = vec4(v,1.0); return vec3(dot(m.a,ve),dot(m.b,ve),dot(m.c,ve)); }");
@@ -539,19 +544,24 @@ class GlslOut {
 		case TVarDecl(v, init):
 			locals.set(v.id, v);
 			if( init != null ) {
-				ident(v);
-				add(" = ");
-				addValue(init, tabs);
+				if( isVulkan && bindlessSamplers.exists('v${v.id}') ) {
+					addValue(bindlessSamplers.get('v${v.id}').handle, tabs);
+					add(" = ");
+					addValue(bindlessSamplerHandle(init), tabs);
+				} else {
+					ident(v);
+					add(" = ");
+					addValue(init, tabs);
+				}
 			} else {
 				add("/*var*/");
 			}
 		case TCall( { e : TGlobal(SetLayout) }, _):
 			// nothing
 		case TCall({ e : TGlobal(ResolveSampler) }, [handle, target]) if( isVulkan && vulkanLayout != null && vulkanLayout.bindless != null ):
-			final key = bindlessTargetKey(target);
-			if( key == null ) throw "Vulkan ResolveSampler target is not a stable shader variable";
-			bindlessSamplers.set(key, {handle: handle, type: target.t});
-			add("/* bindless sampler resolved */");
+			addValue(bindlessSamplerHandle(target), tabs);
+			add(" = ");
+			addValue(handle, tabs);
 		case TCall({ e : TGlobal(ResolveBuffer) }, [handle, target]) if( isVulkan && vulkanLayout != null && vulkanLayout.bindless != null ):
 			final key = bindlessTargetKey(target);
 			if( key == null ) throw "Vulkan ResolveBuffer target is not a stable shader variable";
@@ -846,7 +856,10 @@ class GlslOut {
 				var format = "rgba".substr(0, chans);
 				if( isVulkan && vulkanLayout != null ) {
 					final binding = vulkanLayout.requireBinding(v.id);
-					add('layout(${format}32f, set=${binding.set}, binding=${binding.binding}) uniform ');
+					if( storageImageWriteWithoutFormat )
+						add('layout(set=${binding.set}, binding=${binding.binding}) uniform writeonly ');
+					else
+						add('layout(${format}32f, set=${binding.set}, binding=${binding.binding}) uniform ');
 				} else {
 					add('layout(${format}32f, binding=${rwTextures}) uniform ');
 					rwTextures += n;
@@ -855,7 +868,10 @@ class GlslOut {
 				var format = "rgba".substr(0, chans);
 				if( isVulkan && vulkanLayout != null ) {
 					final binding = vulkanLayout.requireBinding(v.id);
-					add('layout(${format}32f, set=${binding.set}, binding=${binding.binding}) uniform ');
+					if( storageImageWriteWithoutFormat )
+						add('layout(set=${binding.set}, binding=${binding.binding}) uniform writeonly ');
+					else
+						add('layout(${format}32f, set=${binding.set}, binding=${binding.binding}) uniform ');
 				} else
 					add('layout(${format}32f, binding=${rwTextures++}) uniform ');
 			case TArray(TVec(4, VFloat), _) if( highpUniforms ):
@@ -957,6 +973,22 @@ class GlslOut {
 		add('], _bindlessSamplers[');
 		addBindlessIndex(resource.handle, "y", tabs);
 		add('])');
+	}
+
+	function bindlessSamplerHandle(expression:TExpr):TExpr {
+		final key = bindlessTargetKey(expression);
+		final resource = key == null ? null : bindlessSamplers.get(key);
+		if( resource != null )
+			return resource.handle;
+
+		return switch( expression.e ) {
+		case TBlock(expressions) if( expressions.length > 0 ):
+			final values = expressions.copy();
+			values[values.length - 1] = bindlessSamplerHandle(values[values.length - 1]);
+			{e: TBlock(values), t: TTextureHandle, p: expression.p};
+		case TParenthesis(value), TMeta(_, _, value): bindlessSamplerHandle(value);
+		default: throw 'Cannot resolve Vulkan sampler handle for ${expression.e}';
+		};
 	}
 
 	function addResolvedBindlessBuffer(resource:BindlessResolvedResource, tabs:String) {
@@ -1085,6 +1117,37 @@ class GlslOut {
 
 		if( s.funs.length != 1 ) throw "assert";
 		var f = s.funs[0];
+
+		if( isVulkan && vulkanLayout != null && vulkanLayout.bindless != null ) {
+			var handleCount = 0;
+
+			function register(target:TExpr) {
+				final key = bindlessTargetKey(target);
+				if( key == null )
+					throw "Vulkan sampler target is not a stable shader variable";
+				if( bindlessSamplers.exists(key) )
+					return;
+
+				final name = '_bindlessSamplerHandle${handleCount++}';
+				decl('ivec2 $name;');
+				bindlessSamplers.set(key, {handle: {e: TSyntax("glsl", name, []), t: TTextureHandle, p: target.p}, type: target.t});
+			}
+
+			function collect(expression:TExpr) {
+				switch( expression.e ) {
+				case TCall({e: TGlobal(ResolveSampler)}, [_, target]): register(target);
+				case TBinop(OpAssign, target, _) if( target.t.match(TSampler(_)) ): register(target);
+				case TVarDecl(variable, _) if( variable.type.match(TSampler(_)) ):
+					register({e: TVar(variable), t: variable.type, p: expression.p});
+				default:
+				}
+
+				Tools.iter(expression, collect);
+			}
+
+			collect(f.expr);
+		}
+
 		isVertex = f.kind == Vertex;
 		isCompute = f.kind == Main;
 		highpUniforms = isES && f.kind == Fragment && (foundGlobals.exists(FloatBitsToInt) || foundGlobals.exists(FloatBitsToUint));
