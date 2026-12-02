@@ -1,10 +1,10 @@
 package h3d.impl.driver.opengl;
 
-#if (js || usegl || (limen && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))))
+#if (js || usegl || (bael && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))))
 #if js
 private typedef Program = js.html.webgl.Program;
-#elseif limen
-private typedef Program = limen.opengl.shader.Shaders.Program;
+#elseif bael
+private typedef Program = bael.opengl.shader.Shaders.Program;
 #elseif usegl
 private typedef Program = haxe.GLTypes.Program;
 #end

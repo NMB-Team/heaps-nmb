@@ -1,6 +1,6 @@
 -cp samples
--lib heaps
--lib limen
+-lib nipa
+-lib bael
 -D hl-ver=1.15.0
 -D gfx_vulkan
 -main VulkanPipelineLifetimeDiagnostic

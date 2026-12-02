@@ -76,7 +76,7 @@ class AsyncRead {
 	reading the pending requests by priority order.
 
 	The completion callback is called in the thread that requested the read, through its event loop
-	(the main thread loop is run by heaps, other threads need to have an event loop running).
+	(the main thread loop is run by nipa, other threads need to have an event loop running).
 
 	When async reads are not supported (non-threaded target, or ENABLED=false),
 	the reads are emulated : they are done synchronously at the next event loop of the calling thread,

@@ -1,25 +1,25 @@
 package hxd;
 
-class NMBTrace {
+class MintaTrace {
 	static var shaderHits = 0;
 	static var shaderMisses = 0;
 	static var shaderCompiles = 0;
 
 	public static function shaderCacheHit() {
 		if( !enabled() ) return;
-		instant("heaps.shader", "Shader Cache Hit");
-		counter("heaps.shader", "Shader Cache Hits", ++shaderHits);
+		instant("nipa.shader", "Shader Cache Hit");
+		counter("nipa.shader", "Shader Cache Hits", ++shaderHits);
 	}
 
 	public static function shaderCacheMiss() {
 		if( !enabled() ) return;
-		instant("heaps.shader", "Shader Cache Miss");
-		counter("heaps.shader", "Shader Cache Misses", ++shaderMisses);
+		instant("nipa.shader", "Shader Cache Miss");
+		counter("nipa.shader", "Shader Cache Misses", ++shaderMisses);
 	}
 
 	public static function shaderCompile() {
 		if( !enabled() ) return;
-		counter("heaps.shader", "Shader Compiles", ++shaderCompiles);
+		counter("nipa.shader", "Shader Compiles", ++shaderCompiles);
 	}
 	#if hl
 	static var available = hl.Api.isPrimLoaded(nativeEnabled);
@@ -50,13 +50,13 @@ class NMBTrace {
 		if( durationAvailable() ) nativeDuration(@:privateAccess category.bytes, @:privateAccess name.bytes, timestampUs, durationUs);
 	}
 
-	@:hlNative("?std", "nmb_trace_enabled") static function nativeEnabled() : Bool return false;
-	@:hlNative("?std", "nmb_trace_begin") static function nativeBegin(category : hl.Bytes, name : hl.Bytes) : Void {}
-	@:hlNative("?std", "nmb_trace_end") static function nativeEnd(category : hl.Bytes) : Void {}
-	@:hlNative("?std", "nmb_trace_instant") static function nativeInstant(category : hl.Bytes, name : hl.Bytes) : Void {}
-	@:hlNative("?std", "nmb_trace_counter") static function nativeCounter(category : hl.Bytes, name : hl.Bytes, value : Float) : Void {}
-	@:hlNative("?std", "nmb_trace_now") static function nativeNow() : Float return 0.;
-	@:hlNative("?std", "nmb_trace_duration") static function nativeDuration(category : hl.Bytes, name : hl.Bytes, timestampUs : Float, durationUs : Float) : Void {}
+	@:hlNative("?std", "minta_trace_enabled") static function nativeEnabled() : Bool return false;
+	@:hlNative("?std", "minta_trace_begin") static function nativeBegin(category : hl.Bytes, name : hl.Bytes) : Void {}
+	@:hlNative("?std", "minta_trace_end") static function nativeEnd(category : hl.Bytes) : Void {}
+	@:hlNative("?std", "minta_trace_instant") static function nativeInstant(category : hl.Bytes, name : hl.Bytes) : Void {}
+	@:hlNative("?std", "minta_trace_counter") static function nativeCounter(category : hl.Bytes, name : hl.Bytes, value : Float) : Void {}
+	@:hlNative("?std", "minta_trace_now") static function nativeNow() : Float return 0.;
+	@:hlNative("?std", "minta_trace_duration") static function nativeDuration(category : hl.Bytes, name : hl.Bytes, timestampUs : Float, durationUs : Float) : Void {}
 	#else
 	public static inline function enabled() : Bool return false;
 	public static inline function durationAvailable() : Bool return false;

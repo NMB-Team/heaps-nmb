@@ -59,10 +59,10 @@ class File {
 			};
 			onSelect(b);
 		#elseif js
-			var input : js.html.InputElement = cast js.Browser.document.getElementById("heapsBrowserInput");
+			var input : js.html.InputElement = cast js.Browser.document.getElementById("nipaBrowserInput");
 			if( input==null ) {
 				input = cast js.Browser.document.createElement("input");
-				input.setAttribute("id","heapsBrowserInput");
+				input.setAttribute("id","nipaBrowserInput");
 				js.Browser.document.body.appendChild(input);
 			}
 			input.setAttribute("type","file");

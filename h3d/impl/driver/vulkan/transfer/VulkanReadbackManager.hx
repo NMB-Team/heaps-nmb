@@ -1,6 +1,6 @@
 package h3d.impl.driver.vulkan.transfer;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import haxe.Int64;
 import h3d.impl.driver.vulkan.memory.VulkanMemoryAllocator;
 import h3d.impl.driver.vulkan.resource.VulkanAllocation.VulkanMemoryClass;
@@ -9,14 +9,14 @@ import h3d.impl.driver.vulkan.resource.VulkanBuffer.VulkanReadbackBuffer;
 import h3d.impl.driver.vulkan.resource.VulkanImage.VulkanImage;
 import h3d.impl.driver.vulkan.resource.VulkanResourceState;
 import hxd.PixelFormat;
-import limen.vulkan.Vulkan as VulkanRuntime;
-import limen.vulkan.command.Commands.VkCommandBuffer;
-import limen.vulkan.format.Formats.VkFormat;
-import limen.vulkan.Context;
-import limen.vulkan.memory.Memory.VkBufferImageCopy;
-import limen.vulkan.memory.Memory.VkImage;
-import limen.vulkan.memory.Memory.VkImageAspectFlag;
-import limen.vulkan.memory.Memory.VkMemoryPropertyFlag;
+import bael.vulkan.Vulkan as VulkanRuntime;
+import bael.vulkan.command.Commands.VkCommandBuffer;
+import bael.vulkan.format.Formats.VkFormat;
+import bael.vulkan.Context;
+import bael.vulkan.memory.Memory.VkBufferImageCopy;
+import bael.vulkan.memory.Memory.VkImage;
+import bael.vulkan.memory.Memory.VkImageAspectFlag;
+import bael.vulkan.memory.Memory.VkMemoryPropertyFlag;
 
 class VulkanImageReadbackRequest {
 	public final source:VkImage;
@@ -29,7 +29,7 @@ class VulkanImageReadbackRequest {
 	public final width:Int;
 	public final height:Int;
 	public final vulkanFormat:VkFormat;
-	public final heapsFormat:PixelFormat;
+	public final nipaFormat:PixelFormat;
 	public final blockWidth:Int;
 	public final blockHeight:Int;
 	public final bytesPerBlock:Int;
@@ -42,7 +42,7 @@ class VulkanImageReadbackRequest {
 	public var readback(default, null):VulkanReadbackBuffer;
 
 	public function new(source:VkImage, resource:VulkanImage, aspect:haxe.EnumFlags<VkImageAspectFlag>, mipLevel:Int, layer:Int,
-		sourceX:Int, sourceY:Int, width:Int, height:Int, vulkanFormat:VkFormat, heapsFormat:PixelFormat,
+		sourceX:Int, sourceY:Int, width:Int, height:Int, vulkanFormat:VkFormat, nipaFormat:PixelFormat,
 		blockWidth:Int, blockHeight:Int, bytesPerBlock:Int, destination:hl.Bytes, destinationOffset:Int,
 		destinationRowStride:Int, completionSerial:Int, callback:Void->Void) {
 		this.source = source;
@@ -55,7 +55,7 @@ class VulkanImageReadbackRequest {
 		this.width = width;
 		this.height = height;
 		this.vulkanFormat = vulkanFormat;
-		this.heapsFormat = heapsFormat;
+		this.nipaFormat = nipaFormat;
 		this.blockWidth = blockWidth;
 		this.blockHeight = blockHeight;
 		this.bytesPerBlock = bytesPerBlock;
@@ -174,7 +174,7 @@ class VulkanReadbackManager {
 		region.imageHeight = request.height;
 		region.imageDepth = 1;
 		command.copyImageToBuffer2(request.source, TRANSFER_SRC_OPTIMAL, readback.buffer, 1,
-			limen.vulkan.internal.VulkanBindings.makeRef(region));
+			bael.vulkan.internal.VulkanBindings.makeRef(region));
 		VulkanResourceState.transitionBuffer(command, readback, HostRead, Int64.ofInt(0), Int64.ofInt(size));
 		pending[frameIndex].push(new VulkanPendingReadback(readback, request.destination, request.destinationOffset, size,
 			request.sourceRowStride, request.destinationRowStride, request.rowCount(), request.callback));
@@ -261,7 +261,7 @@ class VulkanReadbackManager {
 	}
 
 	function createBuffer(size:Int):VulkanReadbackBuffer {
-		var usage = new haxe.EnumFlags<limen.vulkan.memory.Memory.VkBufferUsageFlag>();
+		var usage = new haxe.EnumFlags<bael.vulkan.memory.Memory.VkBufferUsageFlag>();
 		usage.set(TRANSFER_DST);
 		final handle = context.createBuffer64((Int64.ofInt(size) : hl.I64), usage);
 		if (handle == null)

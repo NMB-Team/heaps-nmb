@@ -1,15 +1,15 @@
 package h3d.impl.driver.vulkan.texture;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import h3d.mat.Data.TextureFlags;
 import hxd.PixelFormat;
-import limen.vulkan.format.Formats.VkFormat;
-import limen.vulkan.format.Formats.VkFormatFeature;
-import limen.vulkan.format.Formats.VkFormatProperties;
-import limen.vulkan.memory.Memory.VkImageUsageFlag;
+import bael.vulkan.format.Formats.VkFormat;
+import bael.vulkan.format.Formats.VkFormatFeature;
+import bael.vulkan.format.Formats.VkFormatProperties;
+import bael.vulkan.memory.Memory.VkImageUsageFlag;
 
 class VulkanTextureFormatInfo {
-	public final heapsFormat:PixelFormat;
+	public final nipaFormat:PixelFormat;
 	public final format:VkFormat;
 	public final bytesPerBlock:Int;
 	public final blockWidth:Int;
@@ -19,9 +19,9 @@ class VulkanTextureFormatInfo {
 	public final filteringAllowed:Bool;
 	public final depth:Bool;
 
-	public function new(heapsFormat:PixelFormat, format:VkFormat, bytesPerBlock:Int, blockWidth = 1, blockHeight = 1,
+	public function new(nipaFormat:PixelFormat, format:VkFormat, bytesPerBlock:Int, blockWidth = 1, blockHeight = 1,
 		uploadCompatible = true, sampledCompatible = true, filteringAllowed = true, depth = false) {
-		this.heapsFormat = heapsFormat;
+		this.nipaFormat = nipaFormat;
 		this.format = format;
 		this.bytesPerBlock = bytesPerBlock;
 		this.blockWidth = blockWidth;
@@ -153,7 +153,7 @@ class VulkanTextureFormat {
 		};
 	}
 
-	public static function heapsFormat(format:VkFormat):PixelFormat {
+	public static function nipaFormat(format:VkFormat):PixelFormat {
 		return switch (format) {
 		case B8G8R8A8_UNORM, B8G8R8A8_SRGB: BGRA;
 		case R8G8B8A8_UNORM: RGBA;

@@ -231,7 +231,7 @@ class Engine {
 		}
 	}
 
-	#if (hl && limen)
+	#if (hl && bael)
 	public function renderIndexedBatch(batch:IndexedDrawBatch) {
 		if( batch.count == 0 )
 			return;

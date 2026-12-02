@@ -527,7 +527,7 @@ class BaseLibrary {
 			}
 		}
 
-		// Convert model if front axis isn't matching heaps's front axis
+		// Convert model if front axis isn't matching nipa's front axis
 		var preRot = new h3d.Vector(0, 0, 0);
 		if (frontAxis != "-0") {
 			switch (frontAxis) {

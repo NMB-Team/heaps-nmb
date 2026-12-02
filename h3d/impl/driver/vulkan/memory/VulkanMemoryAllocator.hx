@@ -1,16 +1,16 @@
 package h3d.impl.driver.vulkan.memory;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import haxe.Int64;
 import h3d.impl.driver.vulkan.resource.VulkanAllocation;
 import h3d.impl.driver.vulkan.resource.VulkanAllocation.VulkanMemoryClass;
-import limen.vulkan.memory.VmaMemoryAllocator as Vma;
-import limen.vulkan.memory.VmaMemoryAllocator.AllocatorHandle;
-import limen.vulkan.Vulkan as VulkanRuntime;
-import limen.vulkan.Context;
-import limen.vulkan.memory.Memory.VkBuffer;
-import limen.vulkan.memory.Memory.VkImage;
-import limen.vulkan.memory.Memory.VkMemoryPropertyFlag;
+import bael.vulkan.memory.VmaMemoryAllocator as Vma;
+import bael.vulkan.memory.VmaMemoryAllocator.AllocatorHandle;
+import bael.vulkan.Vulkan as VulkanRuntime;
+import bael.vulkan.Context;
+import bael.vulkan.memory.Memory.VkBuffer;
+import bael.vulkan.memory.Memory.VkImage;
+import bael.vulkan.memory.Memory.VkMemoryPropertyFlag;
 
 class VulkanMemoryAllocator {
 	public var cleanupCallback:Void->Bool;

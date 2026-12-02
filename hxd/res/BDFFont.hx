@@ -81,7 +81,7 @@ class BDFFont extends Resource {
 	}
 
 	/**
-	 * Extract what we can from the font header. Unlike other font formats supported by heaps, some
+	 * Extract what we can from the font header. Unlike other font formats supported by nipa, some
 	 * of the values need to be infered from what is given (e.g. line height is not specificed directly,
 	 * nor is baseline).
 	 * @param lines		The remaining lines in the file

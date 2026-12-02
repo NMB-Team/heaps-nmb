@@ -459,7 +459,7 @@ class Linker {
 					if ( v.kind == Local ) {
 						if ( v2.v.qualifiers == null )
 							v2.v.qualifiers = [];
-						#if heaps_compact_mem
+						#if nipa_compact_mem
 						else
 							v2.v.qualifiers = v2.v.qualifiers.copy();
 						#end

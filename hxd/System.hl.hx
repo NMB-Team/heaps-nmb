@@ -1,11 +1,11 @@
 package hxd;
 
-#if limen
-import limen.EventType;
-import limen.Event as LEvent;
-import limen.Platform as LPlatform;
-import limen.Surface as LSurface;
-import limen.cursor.Cursor as LCursor;
+#if bael
+import bael.EventType;
+import bael.Event as LEvent;
+import bael.Platform as LPlatform;
+import bael.Surface as LSurface;
+import bael.cursor.Cursor as LCursor;
 #end
 
 enum Platform {
@@ -47,7 +47,7 @@ class System {
 	static var firstFramePresented = false;
 	static var displayReady = false;
 	static var displayReadyCallbacks : Array<Void -> Void> = [];
-	#if limen
+	#if bael
 	static var processingWindowEvent = false;
 	static var eventWatchThread : sys.thread.Thread;
 	#end
@@ -77,7 +77,7 @@ class System {
 		loopFunc = f;
 	}
 
-	#if limen
+	#if bael
 	static function processWindowEvent( event : LEvent ) {
 		if( sys.thread.Thread.current() != eventWatchThread || event.type != WindowState )
 			return;
@@ -118,7 +118,7 @@ class System {
 		// process events
 		#if usesys
 		haxe.System.emitEvents(@:privateAccess HWindow.dispatchEvent);
-		#elseif limen
+		#elseif bael
 		LPlatform.processEvents(@:privateAccess HWindow.dispatchEvent);
 		@:privateAccess HWindow.processRelativeMouseEvents();
 		#end
@@ -159,7 +159,7 @@ class System {
 			height = Std.parseInt(p[1]);
 		}
 		var window = new Window(title, width, height, { fixed: fixed, hidden: delayWindowUntilFirstFrame });
-		#if (limen && windowIcon)
+		#if (bael && windowIcon)
 		window.setIconICO(hxd.res.Embed.windowIcon());
 		#end
 
@@ -178,15 +178,15 @@ class System {
 	}
 
 	public static function presentFrame( engine : h3d.Engine ) {
-		var trace = NMBTrace.enabled();
-		if( trace ) NMBTrace.begin("gpu", "Present");
+		var trace = MintaTrace.enabled();
+		if( trace ) MintaTrace.begin("gpu", "Present");
 		try {
 			engine.driver.present();
 		} catch(e:Dynamic) {
-			if( trace ) NMBTrace.end("gpu");
+			if( trace ) MintaTrace.end("gpu");
 			throw e;
 		}
-		if( trace ) NMBTrace.end("gpu");
+		if( trace ) MintaTrace.end("gpu");
 		@:privateAccess engine.updateFps();
 		markFirstFramePresented();
 	}
@@ -226,14 +226,14 @@ class System {
 
 		#else
 		timeoutTick();
-		#if limen
-		LPlatform.init(GraphicsDriverConfig.getLimenPreferred(), GraphicsDriverConfig.getLimenSupported());
-		GraphicsDriverConfig.setFromLimen(LPlatform.graphicsDriver);
+		#if bael
+		LPlatform.init(GraphicsDriverConfig.getBaelPreferred(), GraphicsDriverConfig.getBaelSupported());
+		GraphicsDriverConfig.setFromBael(LPlatform.graphicsDriver);
 		@:privateAccess Window.initChars();
 		#end
 
 		@:privateAccess Window.inst = createWindow();
-		#if limen
+		#if bael
 		eventWatchThread = sys.thread.Thread.current();
 		if( Sys.systemName() == "Windows" )
 			LPlatform.addEventWatchListener(processWindowEvent);
@@ -259,11 +259,11 @@ class System {
 		#else
 		var reportError = function(e) reportError(e);
 		#end
-		#if ( target.threaded && (haxe_ver >= 4.2) && heaps_unsafe_events)
+		#if ( target.threaded && (haxe_ver >= 4.2) && nipa_unsafe_events)
 		var eventRecycle = [];
 		#end
 		while( isAlive() ) {
-			#if !heaps_no_error_trap
+			#if !nipa_no_error_trap
 			try {
 				hl.Api.setErrorHandler(reportError); // set exception trap
 			#end
@@ -273,7 +273,7 @@ class System {
 				// Due to how 4.2+ timers work, instead of MainLoop, thread events have to be updated.
 				// Unsafe events rely on internal implementation of EventLoop, but utilize the recycling feature
 				// which in turn provides better optimization.
-				#if heaps_unsafe_events
+				#if nipa_unsafe_events
 				@:privateAccess mainThread.events.__progress(Sys.time(), eventRecycle);
 				#else
 				mainThread.events.progress();
@@ -283,7 +283,7 @@ class System {
 				#end
 
 				mainLoop();
-			#if !heaps_no_error_trap
+			#if !nipa_no_error_trap
 			} catch( e : Dynamic ) {
 				hl.Api.setErrorHandler(null);
 			}
@@ -295,8 +295,8 @@ class System {
 		var engine = h3d.Engine.getCurrent();
 		if( engine != null )
 			engine.driver.upscaling.dispose();
-		#if (limen && (heaps_native_jobs || heaps_native_sprite_jobs || heaps_native_world_culling))
-		limen.internal.NativeJobs.stop();
+		#if (bael && (nipa_native_jobs || nipa_native_sprite_jobs || nipa_native_world_culling))
+		bael.internal.NativeJobs.stop();
 		#end
 		Sys.exit(0);
 	}
@@ -307,7 +307,7 @@ class System {
 	#end
 
 	/**
-		onReload() is called when app hot reload is enabled with -D hot-reload and is also enabled when running hashlink.
+		onReload() is called when app hot reload is enabled with -D hot-reload and is also enabled when running minta.
 		The later can be done by running `hl --hot-reload` or by setting hotReload:true in VSCode launch props.
 	**/
 	public dynamic static function onReload() {}
@@ -332,7 +332,7 @@ class System {
 		if( dismissErrors )
 			return;
 
-		#if (limen && !multidriver)
+		#if (bael && !multidriver)
 		// New UI window does not force SDL leave relative mouse mode, do it manually
 		var window = HWindow.getInstance();
 		var prevMouseMode = window?.mouseMode;
@@ -344,7 +344,7 @@ class System {
 		var but = new hl.UI.Button(f, "Continue");
 		but.onClick = function() {
 			hl.UI.stopLoop();
-			#if (limen && !multidriver)
+			#if (bael && !multidriver)
 			if (prevMouseMode != null)
 				HWindow.getInstance().mouseMode = prevMouseMode;
 			#end
@@ -354,7 +354,7 @@ class System {
 		but.onClick = function() {
 			dismissErrors = true;
 			hl.UI.stopLoop();
-			#if (limen && !multidriver)
+			#if (bael && !multidriver)
 			if (prevMouseMode != null)
 				HWindow.getInstance().mouseMode = prevMouseMode;
 			#end
@@ -372,7 +372,7 @@ class System {
 	}
 
 	public static function setNativeCursor( c : hxd.Cursor ) : Void {
-		#if limen
+		#if bael
 		if( c.equals(currentNativeCursor) )
 			return;
 		currentNativeCursor = c;
@@ -405,14 +405,14 @@ class System {
 		case Custom(c):
 			if( c.alloc == null ) {
 				c.alloc = new Array();
-				#if limen
+				#if bael
 				c.allocSurfaces = new Array();
 				c.allocPixels = new Array();
 				#end
 				for ( frame in c.frames ) {
 					var pixels = frame.getPixels();
 					pixels.convert(BGRA);
-					#if limen
+					#if bael
 					if (c.offsetX < 0 || c.offsetX >= pixels.width || c.offsetY < 0 || c.offsetY >= pixels.height) {
 						throw "SDL3 does not allow creation of cursors with offset outside of cursor image bounds.";
 					}
@@ -437,7 +437,7 @@ class System {
 		#end
 	}
 
-	#if limen
+	#if bael
 	static function updateCursor() : Void {
 		if (currentCustomCursor != null)
 		{
@@ -457,7 +457,7 @@ class System {
 	public static function setClipboardText(text:String) : Bool {
 		return false;
 	}
-	#elseif limen
+	#elseif bael
 	public static function getClipboardText() : String {
 		return LPlatform.getClipboardText();
 	}
@@ -478,7 +478,7 @@ class System {
 	public static function getDeviceName() : String {
 		#if usesys
 		return haxe.System.name;
-		#elseif limen
+		#elseif bael
 		return "PC/" + LPlatform.getDevices()[0];
 		#else
 		return "PC/Commandline";
@@ -486,7 +486,7 @@ class System {
 	}
 
 	public static function getDefaultFrameRate() : Float {
-		#if limen
+		#if bael
 		var win = HWindow.getInstance();
 		if( win != null ) {
 			var mode = win.getCurrentDisplaySetting();
@@ -514,8 +514,8 @@ class System {
 	}
 
 	public static function exit() : Void {
-		#if (limen && (heaps_native_jobs || heaps_native_sprite_jobs || heaps_native_world_culling))
-		limen.internal.NativeJobs.stop();
+		#if (bael && (nipa_native_jobs || nipa_native_sprite_jobs || nipa_native_world_culling))
+		bael.internal.NativeJobs.stop();
 		#end
 		try {
 			Sys.exit(0);
@@ -568,7 +568,7 @@ class System {
 	**/
 	public static function getKeyboardLayout() : KeyboardLayout {
 		var layoutStr = null;
-		#if limen
+		#if bael
 		layoutStr = LPlatform.detectKeyboardLayout();
 		#end
 		return switch(layoutStr) {
@@ -588,7 +588,7 @@ class System {
 	static function get_width() : Int return haxe.System.width;
 	static function get_height() : Int return haxe.System.height;
 	static function get_platform() : Platform return Console;
-	#elseif limen
+	#elseif bael
 	#if (hl_ver >= version("1.12.0"))
 	static function get_width() : Int return LPlatform.getScreenWidth(@:privateAccess Window.inst.window);
 	static function get_height() : Int return LPlatform.getScreenHeight(@:privateAccess Window.inst.window);
@@ -651,7 +651,7 @@ class System {
 		#end
 	}
 
-	#if limen
+	#if bael
 	@:keep static var _ = {
 		haxe.MainLoop.add(timeoutTick, -1).isBlocking = false;
 		haxe.MainLoop.add(updateCursor, -1).isBlocking = false;

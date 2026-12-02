@@ -1,6 +1,6 @@
 {
-	"name" : "heaps",
-	"url" : "http://heaps.io",
+	"name" : "nipa",
+	"url" : "https://github.com/NMB-Team/Nipa",
 	"license" : "BSD",
     "description" : "The GPU Game Framework",
     "version" : "2.2.0",

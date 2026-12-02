@@ -1,6 +1,6 @@
 package h3d.impl.driver.dx11;
 
-#if (limen && gfx_dx11)
+#if (bael && gfx_dx11)
 
 import h3d.mat.Pass;
 import h3d.impl.driver.Feature;
@@ -9,48 +9,48 @@ import h3d.impl.driver.Texture;
 import h3d.impl.driver.dx11.CompiledShader;
 import h3d.impl.driver.dx11.ShaderContext;
 
-import limen.d3d11.Types.Format;
-import limen.d3d11.resource.Resources.MapType;
-import limen.d3d11.resource.Resources.Resource;
-import limen.d3d11.resource.Resources.ResourceBind;
-import limen.d3d11.resource.Resources.ResourceBox;
-import limen.d3d11.resource.Resources.ResourceMisc;
-import limen.d3d11.descriptor.ResourceViews.UnorderedAccessView;
-import limen.d3d11.descriptor.ResourceViews.UnorderedAccessViewDesc;
-import limen.d3d11.descriptor.ResourceViews.RenderTargetDesc;
-import limen.d3d11.descriptor.ResourceViews.RenderTargetView;
-import limen.d3d11.descriptor.ResourceViews.ShaderResourceView;
-import limen.d3d11.descriptor.ResourceViews.ShaderResourceViewDesc;
-import limen.d3d11.resource.Resources.Texture2dDesc;
-import limen.d3d11.pipeline.InputLayout.Layout;
-import limen.d3d11.pipeline.InputLayout.LayoutElement;
-import limen.d3d11.shader.Shaders.Shader;
-import limen.d3d11.pipeline.Pipeline.AddressMode;
-import limen.d3d11.pipeline.Pipeline.Blend;
-import limen.d3d11.pipeline.Pipeline.BlendOp;
-import limen.d3d11.pipeline.Pipeline.BlendState;
-import limen.d3d11.pipeline.Pipeline.ComparisonFunc;
-import limen.d3d11.pipeline.Pipeline.CullMode;
-import limen.d3d11.pipeline.Pipeline.DepthStencilDesc;
-import limen.d3d11.pipeline.Pipeline.DepthStencilState;
-import limen.d3d11.descriptor.ResourceViews.DepthStencilView;
-import limen.d3d11.pipeline.Pipeline.FillMode;
-import limen.d3d11.pipeline.Pipeline.Filter;
-import limen.d3d11.pipeline.Pipeline.RasterizerDesc;
-import limen.d3d11.pipeline.Pipeline.RasterState;
-import limen.d3d11.pipeline.Pipeline.RenderTargetBlendDesc;
-import limen.d3d11.pipeline.Pipeline.SamplerDesc;
-import limen.d3d11.pipeline.Pipeline.SamplerState;
-import limen.d3d11.pipeline.Pipeline.StencilOp;
-import limen.d3d11.internal.D3D11Bindings as Driver;
-import limen.d3d11.command.Commands as DX11Commands;
-import limen.d3d11.descriptor.ResourceViews as DX11ResourceViews;
-import limen.d3d11.pipeline.InputLayout as DX11InputLayout;
-import limen.d3d11.pipeline.Pipeline as DX11Pipeline;
-import limen.d3d11.resource.Resources as DX11Resources;
-import limen.d3d11.shader.ShaderCompiler as DX11ShaderCompiler;
-import limen.d3d11.shader.Shaders as DX11Shaders;
-import limen.d3d11.DriverFlags;
+import bael.d3d11.Types.Format;
+import bael.d3d11.resource.Resources.MapType;
+import bael.d3d11.resource.Resources.Resource;
+import bael.d3d11.resource.Resources.ResourceBind;
+import bael.d3d11.resource.Resources.ResourceBox;
+import bael.d3d11.resource.Resources.ResourceMisc;
+import bael.d3d11.descriptor.ResourceViews.UnorderedAccessView;
+import bael.d3d11.descriptor.ResourceViews.UnorderedAccessViewDesc;
+import bael.d3d11.descriptor.ResourceViews.RenderTargetDesc;
+import bael.d3d11.descriptor.ResourceViews.RenderTargetView;
+import bael.d3d11.descriptor.ResourceViews.ShaderResourceView;
+import bael.d3d11.descriptor.ResourceViews.ShaderResourceViewDesc;
+import bael.d3d11.resource.Resources.Texture2dDesc;
+import bael.d3d11.pipeline.InputLayout.Layout;
+import bael.d3d11.pipeline.InputLayout.LayoutElement;
+import bael.d3d11.shader.Shaders.Shader;
+import bael.d3d11.pipeline.Pipeline.AddressMode;
+import bael.d3d11.pipeline.Pipeline.Blend;
+import bael.d3d11.pipeline.Pipeline.BlendOp;
+import bael.d3d11.pipeline.Pipeline.BlendState;
+import bael.d3d11.pipeline.Pipeline.ComparisonFunc;
+import bael.d3d11.pipeline.Pipeline.CullMode;
+import bael.d3d11.pipeline.Pipeline.DepthStencilDesc;
+import bael.d3d11.pipeline.Pipeline.DepthStencilState;
+import bael.d3d11.descriptor.ResourceViews.DepthStencilView;
+import bael.d3d11.pipeline.Pipeline.FillMode;
+import bael.d3d11.pipeline.Pipeline.Filter;
+import bael.d3d11.pipeline.Pipeline.RasterizerDesc;
+import bael.d3d11.pipeline.Pipeline.RasterState;
+import bael.d3d11.pipeline.Pipeline.RenderTargetBlendDesc;
+import bael.d3d11.pipeline.Pipeline.SamplerDesc;
+import bael.d3d11.pipeline.Pipeline.SamplerState;
+import bael.d3d11.pipeline.Pipeline.StencilOp;
+import bael.d3d11.internal.D3D11Bindings as Driver;
+import bael.d3d11.command.Commands as DX11Commands;
+import bael.d3d11.descriptor.ResourceViews as DX11ResourceViews;
+import bael.d3d11.pipeline.InputLayout as DX11InputLayout;
+import bael.d3d11.pipeline.Pipeline as DX11Pipeline;
+import bael.d3d11.resource.Resources as DX11Resources;
+import bael.d3d11.shader.ShaderCompiler as DX11ShaderCompiler;
+import bael.d3d11.shader.Shaders as DX11Shaders;
+import bael.d3d11.DriverFlags;
 
 private typedef DX11Texture = {
 	res : Resource,
@@ -71,7 +71,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 	static inline var BLEND_FACTORS = NTARGETS;
 
 	var driver : Dynamic;
-	final memoryInfo = new limen.d3d11.internal.D3D11Bindings.QueryVideoMemoryInfo();
+	final memoryInfo = new bael.d3d11.internal.D3D11Bindings.QueryVideoMemoryInfo();
 	var shaders : Map<Int,CompiledShader>;
 
 	var hasDeviceError = false;
@@ -131,7 +131,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 	var depthBiasBits = 0;
 	var shaderVersion : String;
 
-	var window : limen.Window;
+	var window : bael.Window;
 	var curTexture : h3d.mat.Texture;
 
 	var mapCount : Int;
@@ -142,7 +142,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 	public var depthStencilFormat : Format = D24_UNORM_S8_UINT;
 
 	public function new() {
-		window = @:privateAccess limen.Window.windows[0];
+		window = @:privateAccess bael.Window.windows[0];
 		Driver.setErrorHandler(onDXError);
 		reset();
 	}
@@ -940,10 +940,10 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		}
 		var bytes = getBinaryPayload(shader.kind, shader.code);
 		if( bytes == null ) {
-			var tracing = hxd.NMBTrace.enabled();
-			if( tracing ) { hxd.NMBTrace.shaderCompile(); hxd.NMBTrace.begin("heaps.shader", "Shader Compile"); }
+			var tracing = hxd.MintaTrace.enabled();
+			if( tracing ) { hxd.MintaTrace.shaderCompile(); hxd.MintaTrace.begin("nipa.shader", "Shader Compile"); }
 			bytes = try DX11ShaderCompiler.compile(shader.code, "", "main", (shader.kind == Vertex ? "vs_" : shader.kind == Main ? "cs_" : "ps_") + shaderVersion, OptimizationLevel3) catch( err : String ) {
-				if( tracing ) hxd.NMBTrace.end("heaps.shader");
+				if( tracing ) hxd.MintaTrace.end("nipa.shader");
 				err = ~/^\(([0-9]+),([0-9]+)-([0-9]+)\)/gm.map(err, function(r) {
 					var line = Std.parseInt(r.matched(1));
 					var char = Std.parseInt(r.matched(2));
@@ -952,7 +952,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 				});
 				throw "Shader compilation error " + err + "\n\nin\n\n" + shader.code;
 			}
-			if( tracing ) hxd.NMBTrace.end("heaps.shader");
+			if( tracing ) hxd.MintaTrace.end("nipa.shader");
 			if( shaderCache == null )
 				shader.code += addBinaryPayload(bytes);
 		}
@@ -1053,7 +1053,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		return switch(f) {
 		case ComputeShaders:
 			Driver.getSupportedVersion() >= 11;
-		// rendering into a single depth array slice needs a sliced DSV, which limen does not expose
+		// rendering into a single depth array slice needs a sliced DSV, which bael does not expose
 		case Queries, BottomLeftCoords, Bindless, DepthTextureArray:
 			false;
 		case DynamicSamplerIndex:
@@ -1801,7 +1801,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		InvSrc1Color,
 		InvSrc1Alpha,
 		SrcAlphaSat,
-		// BlendFactor/InvBlendFactor : not supported by Heaps for now
+		// BlendFactor/InvBlendFactor : not supported by Nipa for now
 	];
 
 	static var BLEND_ALPHA : Array<Blend> = [
@@ -1820,7 +1820,7 @@ class DX11Driver extends h3d.impl.driver.Driver {
 		InvSrc1Alpha,
 		InvSrc1Alpha,
 		SrcAlphaSat,
-		// BlendFactor/InvBlendFactor : not supported by Heaps for now
+		// BlendFactor/InvBlendFactor : not supported by Nipa for now
 	];
 
 

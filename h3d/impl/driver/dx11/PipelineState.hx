@@ -1,9 +1,9 @@
 package h3d.impl.driver.dx11;
 
-#if (limen && gfx_dx11)
-import limen.d3d11.resource.Resources.Resource;
-import limen.d3d11.descriptor.ResourceViews.ShaderResourceView;
-import limen.d3d11.pipeline.Pipeline.SamplerState;
+#if (bael && gfx_dx11)
+import bael.d3d11.resource.Resources.Resource;
+import bael.d3d11.descriptor.ResourceViews.ShaderResourceView;
+import bael.d3d11.pipeline.Pipeline.SamplerState;
 
 class PipelineState {
 	public var kind : PipelineKind;

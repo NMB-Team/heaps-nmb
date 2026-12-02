@@ -1,11 +1,11 @@
 package h3d.impl.driver.dx12.shader;
 
-#if (limen && gfx_dx12)
-import limen.d3d12.pipeline.InputLayout.InputElementDesc;
-import limen.d3d12.pipeline.Pipeline.ComputePipelineState;
-import limen.d3d12.pipeline.Pipeline.GraphicsPipelineState;
-import limen.d3d12.pipeline.Pipeline.GraphicsPipelineStateDesc;
-import limen.d3d12.pipeline.RootSignature.RootSignature;
+#if (bael && gfx_dx12)
+import bael.d3d12.pipeline.InputLayout.InputElementDesc;
+import bael.d3d12.pipeline.Pipeline.ComputePipelineState;
+import bael.d3d12.pipeline.Pipeline.GraphicsPipelineState;
+import bael.d3d12.pipeline.Pipeline.GraphicsPipelineStateDesc;
+import bael.d3d12.pipeline.RootSignature.RootSignature;
 
 import h3d.impl.PipelineCache;
 
@@ -22,7 +22,7 @@ class CompiledShader {
 	public var isCompute : Bool;
 	public var computePipeline : ComputePipelineState;
 	public var usedPSOConfig : Bool;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	public var pipelineMutex = new sys.thread.Mutex();
 	#end
 

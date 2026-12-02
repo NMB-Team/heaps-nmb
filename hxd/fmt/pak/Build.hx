@@ -219,7 +219,7 @@ class Build {
 	}
 
 	// The pak already has this exact header : same files, sizes and checksums, and its length shows the data is complete.
-	// Opened without sys.FileSystem.exists, which fails on files over 2GB with HashLink
+	// Opened without sys.FileSystem.exists, which fails on files over 2GB with MintaVM
 	function isUpToDate( file : String, pak : Data ) {
 		pak.dataSize = Writer.getDataSize([for( e in out.entries ) e.size], align);
 		var expected = new haxe.io.BytesOutput();

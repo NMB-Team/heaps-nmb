@@ -6,16 +6,16 @@ typedef Query = {};
 typedef Query = h3d.impl.driver.dx12.js.JSDriver.QueryData;
 #elseif js
 typedef Query = {};
-#elseif (limen && ((gfx_dx11 && (gfx_dx12 || gfx_vulkan || gfx_opengl)) || (gfx_dx12 && (gfx_vulkan || gfx_opengl)) || (gfx_vulkan && gfx_opengl)))
+#elseif (bael && ((gfx_dx11 && (gfx_dx12 || gfx_vulkan || gfx_opengl)) || (gfx_dx12 && (gfx_vulkan || gfx_opengl)) || (gfx_vulkan && gfx_opengl)))
 typedef Query = Dynamic;
-#elseif (limen && gfx_vulkan)
+#elseif (bael && gfx_vulkan)
 typedef Query = h3d.impl.driver.vulkan.query.VulkanQuery;
-#elseif (limen && gfx_dx12)
+#elseif (bael && gfx_dx12)
 typedef Query = h3d.impl.driver.dx12.query.QueryData;
-#elseif (limen && gfx_dx11)
+#elseif (bael && gfx_dx11)
 typedef Query = {};
-#elseif limen
-typedef Query = { q : limen.opengl.query.Queries.Query, kind : QueryKind };
+#elseif bael
+typedef Query = { q : bael.opengl.query.Queries.Query, kind : QueryKind };
 #elseif usegl
 typedef Query = { q : haxe.GLTypes.Query, kind : QueryKind };
 #elseif usesys

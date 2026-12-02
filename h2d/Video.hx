@@ -104,7 +104,7 @@ class FrameCache {
 /**
 	A video file playback Drawable. Due to platform specifics, each target have their own limitations.
 
-	* <span class="label">Hashlink</span>: Playback ability depends on `https://github.com/HeapsIO/hlvideo` library. It support only video with the AV1 codec packed into a WEBM container.
+	* <span class="label">MintaVM</span>: Playback ability depends on `https://github.com/HeapsIO/hlvideo` library. It support only video with the AV1 codec packed into a WEBM container.
 
 	* <span class="label">JavaScript</span>: HTML Video element will be used. Playback is restricted by content-security policy and browser decoder capabilities.
 **/
@@ -155,7 +155,7 @@ class Video extends Drawable {
 	/**
 		Create a new Video instance.
 		@param parent An optional parent `h2d.Object` instance to which Video adds itself if set.
-		@param cacheSize <span class="label">Hashlink</span>: async precomputing up to `cache` frame. If 0, synchronized computing
+		@param cacheSize <span class="label">MintaVM</span>: async precomputing up to `cache` frame. If 0, synchronized computing
 	**/
 	public function new(?parent) {
 		super(parent);
@@ -245,7 +245,7 @@ class Video extends Drawable {
 	/**
 		Loads and starts the video playback by specified `path` and calls `onReady` when playback becomes possible.
 
-		* <span class="label">Hashlink</span>: Playback being immediately after `loadFile`, unless video was not being able to initialize.
+		* <span class="label">MintaVM</span>: Playback being immediately after `loadFile`, unless video was not being able to initialize.
 		* <span class="label">JavaScript</span>: There won't be any video output until video is properly buffered enough data by the browser, in which case `onReady` is called.
 
 		@param path The video path. Have to be valid file-system path for HL or valid URL (full or relative) for JS.
@@ -283,10 +283,10 @@ class Video extends Drawable {
 	/**
 		Loads and starts the video playback by specified `res` and calls `onReady` when playback becomes possible.
 
-		* <span class="label">Hashlink</span>: Playback being immediately after `loadResource`, unless video was not being able to initialize.
+		* <span class="label">MintaVM</span>: Playback being immediately after `loadResource`, unless video was not being able to initialize.
 		* <span class="label">JavaScript</span>: Not implemented
 
-		@param res The heaps resource of a valid video file
+		@param res The nipa resource of a valid video file
 		@param onReady An optional callback signalling that video is initialized and began the video playback.
 	**/
 	public function loadResource( res : hxd.res.Resource, ?onReady : Void -> Void ) {

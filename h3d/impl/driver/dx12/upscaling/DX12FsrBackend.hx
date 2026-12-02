@@ -1,25 +1,25 @@
 package h3d.impl.driver.dx12.upscaling;
 
-#if (limen && gfx_dx12 && fsr_allowed && !macro)
+#if (bael && gfx_dx12 && fsr_allowed && !macro)
 
 import h3d.impl.Upscaling;
 import h3d.impl.driver.dx12.DX12Driver;
-import limen.d3d12.internal.D3D12Bindings;
-import limen.d3d12.Types.SwapChain;
-import limen.d3d12.resource.Resources;
-import limen.fsr.FSR as LimenFsr;
-import limen.postprocess.PostProcessDevice;
-import limen.postprocess.TextureResource;
-import limen.fsr.FSRContext;
-import limen.fsr.FSRDebugLevel;
-import limen.fsr.FSRResult;
-import limen.fsr.frame.FSRDispatchParams;
-import limen.fsr.frame.FSRDispatchFlag;
-import limen.fsr.upscaling.FSRCreateFlag;
-import limen.fsr.upscaling.FSRQuality;
-import limen.fsr.FSREffect;
-import limen.fsr.framegen.*;
-import limen.d3d12.Types.DxgiFormat;
+import bael.d3d12.internal.D3D12Bindings;
+import bael.d3d12.Types.SwapChain;
+import bael.d3d12.resource.Resources;
+import bael.fsr.FSR as BaelFsr;
+import bael.postprocess.PostProcessDevice;
+import bael.postprocess.TextureResource;
+import bael.fsr.FSRContext;
+import bael.fsr.FSRDebugLevel;
+import bael.fsr.FSRResult;
+import bael.fsr.frame.FSRDispatchParams;
+import bael.fsr.frame.FSRDispatchFlag;
+import bael.fsr.upscaling.FSRCreateFlag;
+import bael.fsr.upscaling.FSRQuality;
+import bael.fsr.FSREffect;
+import bael.fsr.framegen.*;
+import bael.d3d12.Types.DxgiFormat;
 
 @:access(h3d.impl.driver.dx12.DX12Driver)
 @:access(h3d.impl.Upscaling)
@@ -97,22 +97,22 @@ class DX12FsrBackend extends UpscalingBackend {
 
 	override function afterCreateDevice() {
 		supported = new haxe.EnumFlags();
-		if( !LimenFsr.isAvailable() ) return;
+		if( !BaelFsr.isAvailable() ) return;
 		var device = driver.nativeDevice;
 		postProcessDevice = new PostProcessDevice(D3D12, device);
 		if( wanted.has(Upscaler) || wanted.has(FrameGen) ) {
-			initResult = LimenFsr.init(postProcessDevice, Upscaling.DEBUG ? FSRDebugLevel.WARNINGS : FSRDebugLevel.ERRORS);
+			initResult = BaelFsr.init(postProcessDevice, Upscaling.DEBUG ? FSRDebugLevel.WARNINGS : FSRDebugLevel.ERRORS);
 			loaded = initResult == FSRResult.Ok;
 			if( loaded ) {
-				if( wanted.has(Upscaler) && LimenFsr.isEffectAvailable(postProcessDevice, FSREffect.UPSCALE) )
+				if( wanted.has(Upscaler) && BaelFsr.isEffectAvailable(postProcessDevice, FSREffect.UPSCALE) )
 					supported.set(Upscaler);
-				if( wanted.has(FrameGen) && LimenFsr.isEffectAvailable(postProcessDevice, FSREffect.FRAME_GENERATION) )
+				if( wanted.has(FrameGen) && BaelFsr.isEffectAvailable(postProcessDevice, FSREffect.FRAME_GENERATION) )
 					supported.set(FrameGen);
 			} else
 				trace('FSR unavailable ($initResult)');
 		}
 		if( wanted.has(LowLatency) ) {
-			antiLag2Result = LimenFsr.antiLag2Init(device);
+			antiLag2Result = BaelFsr.antiLag2Init(device);
 			antiLag2Ready = antiLag2Result == 0;
 			if( antiLag2Ready )
 				supported.set(LowLatency);
@@ -121,7 +121,7 @@ class DX12FsrBackend extends UpscalingBackend {
 
 	override function release( unused : haxe.EnumFlags<UpscalingFeature> ) {
 		if( unused.has(LowLatency) && antiLag2Ready ) {
-			LimenFsr.antiLag2DeInit();
+			BaelFsr.antiLag2DeInit();
 			antiLag2Ready = false;
 		}
 	}
@@ -130,7 +130,7 @@ class DX12FsrBackend extends UpscalingBackend {
 		if( !supported.has(FrameGen) )
 			return;
 		var res = 0;
-		proxy = LimenFsr.createSwapChain(driver.window, driver.nativeFactory, driver.nativeQueue, driver.window.width, driver.window.height, DX12Driver.BUFFER_COUNT, R8G8B8A8_UNORM, res);
+		proxy = BaelFsr.createSwapChain(driver.window, driver.nativeFactory, driver.nativeQueue, driver.window.width, driver.window.height, DX12Driver.BUFFER_COUNT, R8G8B8A8_UNORM, res);
 		swapChainResult = res;
 		if( proxy == null ) {
 			trace('FSR frame generation swapchain unavailable ($res)');
@@ -138,7 +138,7 @@ class DX12FsrBackend extends UpscalingBackend {
 			return;
 		}
 		driver.setSwapChain(proxy);
-		var version = LimenFsr.getEffectVersion(postProcessDevice, FSREffect.FRAME_GENERATION);
+		var version = BaelFsr.getEffectVersion(postProcessDevice, FSREffect.FRAME_GENERATION);
 		fgName = version == null ? "FSR FG" : "FSR FG " + version;
 	}
 
@@ -149,7 +149,7 @@ class DX12FsrBackend extends UpscalingBackend {
 
 	override function beforeQueuePresent() {
 		if( antiLag2Ready && proxy != null )
-			antiLag2Result = LimenFsr.antiLag2Present(proxy, antiLag2Mode != Off);
+			antiLag2Result = BaelFsr.antiLag2Present(proxy, antiLag2Mode != Off);
 	}
 
 	override function afterQueuePresent() {
@@ -171,22 +171,22 @@ class DX12FsrBackend extends UpscalingBackend {
 		if( proxy != null ) {
 			driver.waitGpu();
 			destroyFgContext();
-			LimenFsr.waitForPresents();
-			LimenFsr.destroySwapChainContext();
+			BaelFsr.waitForPresents();
+			BaelFsr.destroySwapChainContext();
 			var swapChain = driver.swapChain;
 			driver.setSwapChain(null);
-			var refsLeft = LimenFsr.releaseSwapChain(swapChain);
+			var refsLeft = BaelFsr.releaseSwapChain(swapChain);
 			if( Upscaling.DEBUG || refsLeft != 0 )
 				trace('FSR frame generation swapchain released ($refsLeft refs left)');
 			proxy = null;
 		}
 		destroyContext();
 		if( antiLag2Ready ) {
-			LimenFsr.antiLag2DeInit();
+			BaelFsr.antiLag2DeInit();
 			antiLag2Ready = false;
 		}
 		if( loaded ) {
-			LimenFsr.shutdown();
+			BaelFsr.shutdown();
 			loaded = false;
 		}
 		uiRegistered = false;
@@ -195,7 +195,7 @@ class DX12FsrBackend extends UpscalingBackend {
 
 	override function getName( f : UpscalingFeature ) : String {
 		return switch( f ) {
-			case Upscaler: context != null ? "FSR " + LimenFsr.getVersion(context) : "FSR";
+			case Upscaler: context != null ? "FSR " + BaelFsr.getVersion(context) : "FSR";
 			case FrameGen: fgName != null ? fgName : "FSR FG";
 			case LowLatency: "Anti-Lag 2";
 		}
@@ -242,7 +242,7 @@ class DX12FsrBackend extends UpscalingBackend {
 			return settings;
 		var renderWidth = targetWidth;
 		var renderHeight = targetHeight;
-		var res = LimenFsr.getRenderResolution(postProcessDevice, getQuality(mode), targetWidth, targetHeight, renderWidth, renderHeight);
+		var res = BaelFsr.getRenderResolution(postProcessDevice, getQuality(mode), targetWidth, targetHeight, renderWidth, renderHeight);
 		if( res != FSRResult.Ok ) {
 			trace('FSR render resolution query failed ($res)');
 			renderWidth = targetWidth;
@@ -283,14 +283,14 @@ class DX12FsrBackend extends UpscalingBackend {
 		if( output.width != contextWidth || output.height != contextHeight || flags != contextFlags ) {
 			destroyContext();
 			var res = 0;
-			context = LimenFsr.createContext(postProcessDevice, flags, output.width, output.height, output.width, output.height, res);
+			context = BaelFsr.createContext(postProcessDevice, flags, output.width, output.height, output.width, output.height, res);
 			contextWidth = output.width;
 			contextHeight = output.height;
 			contextFlags = flags;
 			if( context == null )
 				trace('FSR context creation failed ($res)');
 			else
-				trace('FSR ${LimenFsr.getVersion(context)} context ${output.width}x${output.height}');
+				trace('FSR ${BaelFsr.getVersion(context)} context ${output.width}x${output.height}');
 		}
 		if( context == null )
 			return false;
@@ -335,7 +335,7 @@ class DX12FsrBackend extends UpscalingBackend {
 		d.flags = dispatchFlags;
 
 		driver.beginEvent("FSR");
-		var res = LimenFsr.dispatch(context, cmd, d);
+		var res = BaelFsr.dispatch(context, cmd, d);
 		driver.endEvent();
 		driver.endExternalCommands();
 		if( res != lastResult ) {
@@ -358,7 +358,7 @@ class DX12FsrBackend extends UpscalingBackend {
 	function destroyContext() {
 		if( context != null ) {
 			driver.waitGpu();
-			LimenFsr.destroyContext(context);
+			BaelFsr.destroyContext(context);
 			context = null;
 		}
 		contextWidth = -1;
@@ -407,10 +407,10 @@ class DX12FsrBackend extends UpscalingBackend {
 		if( proxy == null )
 			return;
 		if( ui != null ) {
-			LimenFsr.registerUiResource(ui.t.res, ui.t.state, FSRUiCompositionFlag.USE_PREMUL_ALPHA | FSRUiCompositionFlag.ENABLE_INTERNAL_UI_DOUBLE_BUFFERING);
+			BaelFsr.registerUiResource(ui.t.res, ui.t.state, FSRUiCompositionFlag.USE_PREMUL_ALPHA | FSRUiCompositionFlag.ENABLE_INTERNAL_UI_DOUBLE_BUFFERING);
 			uiRegistered = true;
 		} else if( uiRegistered ) {
-			LimenFsr.registerUiResource(null, COMMON, 0);
+			BaelFsr.registerUiResource(null, COMMON, 0);
 			uiRegistered = false;
 		}
 	}
@@ -430,15 +430,15 @@ class DX12FsrBackend extends UpscalingBackend {
 		cfg.enabled = enabled;
 		cfg.allowAsyncWorkloads = FRAME_GEN_ASYNC;
 		cfg.onlyPresentGenerated = false;
-		return LimenFsr.configureFrameGen(fgContext, cfg);
+		return BaelFsr.configureFrameGen(fgContext, cfg);
 	}
 
 	function destroyFgContext() {
 		if( fgContext != null ) {
 			driver.waitGpu();
 			configureFrameGen(false);
-			LimenFsr.waitForPresents();
-			LimenFsr.destroyContext(fgContext);
+			BaelFsr.waitForPresents();
+			BaelFsr.destroyContext(fgContext);
 			fgContext = null;
 		}
 		fgContextWidth = -1;
@@ -468,7 +468,7 @@ class DX12FsrBackend extends UpscalingBackend {
 			if( driver.currentWidth != fgContextWidth || driver.currentHeight != fgContextHeight || flags != fgContextFlags ) {
 				destroyFgContext();
 				var res = 0;
-				fgContext = LimenFsr.createFrameGenContext(driver.nativeDevice, flags, driver.currentWidth, driver.currentHeight, driver.currentWidth, driver.currentHeight, DxgiFormat.R8G8B8A8_UNORM, DxgiFormat.UNKNOWN, res);
+				fgContext = BaelFsr.createFrameGenContext(driver.nativeDevice, flags, driver.currentWidth, driver.currentHeight, driver.currentWidth, driver.currentHeight, DxgiFormat.R8G8B8A8_UNORM, DxgiFormat.UNKNOWN, res);
 				fgContextResult = res;
 				fgContextWidth = driver.currentWidth;
 				fgContextHeight = driver.currentHeight;
@@ -522,7 +522,7 @@ class DX12FsrBackend extends UpscalingBackend {
 		d.flags = FRAME_GEN_DEBUG_FLAGS;
 
 		driver.beginEvent("FSR FG Prepare");
-		fgPrepareResult = LimenFsr.dispatchFrameGenPrepare(fgContext, cmd, d);
+		fgPrepareResult = BaelFsr.dispatchFrameGenPrepare(fgContext, cmd, d);
 		driver.endEvent();
 		driver.endExternalCommands();
 		fgPreparedFrame = fgFrameId;
@@ -567,7 +567,7 @@ class DX12FsrBackend extends UpscalingBackend {
 
 	override function lowLatencySleep() {
 		if( antiLag2Ready )
-			antiLag2Result = LimenFsr.antiLag2Update(antiLag2Mode != Off, antiLag2MaxFps);
+			antiLag2Result = BaelFsr.antiLag2Update(antiLag2Mode != Off, antiLag2MaxFps);
 	}
 
 	function debugFsr() : String {
@@ -593,9 +593,9 @@ class DX12FsrBackend extends UpscalingBackend {
 		buf.add('framesPresentedPerFrame=${fgSettings.framesPresented}\n');
 		var total = 0.;
 		var aliasable = 0.;
-		if( fgContext != null && LimenFsr.queryFrameGenMemory(fgContext, total, aliasable) == FSRResult.Ok )
+		if( fgContext != null && BaelFsr.queryFrameGenMemory(fgContext, total, aliasable) == FSRResult.Ok )
 			buf.add('memory: frameGen=${Std.int(total / 1048576)}MB (aliasable ${Std.int(aliasable / 1048576)}MB)');
-		if( LimenFsr.querySwapChainMemory(total, aliasable) == FSRResult.Ok )
+		if( BaelFsr.querySwapChainMemory(total, aliasable) == FSRResult.Ok )
 			buf.add(' swapchain=${Std.int(total / 1048576)}MB');
 		buf.add('\n');
 		var status = fgSettings.status;

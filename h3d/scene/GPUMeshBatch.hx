@@ -316,7 +316,7 @@ class GPUMeshBatch extends MeshBatch {
 	}
 
 	inline function isCountBufferAllowed() {
-		#if (limen && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan)))
+		#if (bael && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan)))
 		return !Std.isOfType(h3d.Engine.getCurrent().driver, h3d.impl.driver.opengl.OpenGLDriver) || h3d.impl.driver.opengl.OpenGLDriver.hasMultiIndirectCount;
 		#else
 		return true;

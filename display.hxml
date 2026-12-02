@@ -1,10 +1,10 @@
 -cp .
 -cp samples
 
--lib heaps
+-lib nipa
 -lib castle
 -lib hxbit
--lib limen
+-lib bael
 -lib hlopenal
 
 --macro include('h3d')
@@ -22,4 +22,4 @@
 -D gfx_dx12
 -D hl-ver=2.0.0
 
--hl heaps.hl
+-hl nipa.hl

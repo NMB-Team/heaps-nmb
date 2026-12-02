@@ -2,8 +2,8 @@ package h2d;
 
 import h2d.RenderContext;
 import h2d.impl.BatchDrawState;
-#if (hl && limen && heaps_native_sprite_jobs)
-import limen.internal.NativeJobs;
+#if (hl && bael && nipa_native_sprite_jobs)
+import bael.internal.NativeJobs;
 #end
 
 /**
@@ -491,7 +491,7 @@ class SpriteBatch extends Drawable {
 		#if hl
 		var data = hl.Bytes.getArray(tmp.getNative());
 		#end
-		#if (hl && limen && heaps_native_sprite_jobs)
+		#if (hl && bael && nipa_native_sprite_jobs)
 		final nativeGeometry = hasRotationScale && NativeJobs.workers >= 0 && buffer != null && buffer.vertices >= 4096;
 		#end
 		state.clear();
@@ -519,7 +519,7 @@ class SpriteBatch extends Drawable {
 				#end
 			}
 
-			#if (hl && limen && heaps_native_sprite_jobs)
+			#if (hl && bael && nipa_native_sprite_jobs)
 			if( nativeGeometry ) {
 				// each snapshot occupies the same slot as its output quad
 				final offset = pos << 2;
@@ -596,7 +596,7 @@ class SpriteBatch extends Drawable {
 			e = e.next;
 		}
 
-		#if (hl && limen && heaps_native_sprite_jobs)
+		#if (hl && bael && nipa_native_sprite_jobs)
 		if( nativeGeometry && pos > 0 )
 			NativeJobs.buildSpriteGeometry(data, capacity << 2, pos >> 5, NativeJobs.workers);
 		#end

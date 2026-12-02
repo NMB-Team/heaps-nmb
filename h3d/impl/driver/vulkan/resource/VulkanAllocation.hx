@@ -1,13 +1,13 @@
 package h3d.impl.driver.vulkan.resource;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import haxe.Int64;
 import h3d.impl.driver.vulkan.memory.VulkanMemoryAllocator;
-import limen.vulkan.memory.Memory.VkDeviceMemory;
-import limen.vulkan.memory.Memory.VkMemoryPropertyFlag;
-import limen.vulkan.memory.VmaMemoryAllocator as Vma;
-import limen.vulkan.memory.VmaMemoryAllocator.AllocationHandle;
-import limen.vulkan.Context;
+import bael.vulkan.memory.Memory.VkDeviceMemory;
+import bael.vulkan.memory.Memory.VkMemoryPropertyFlag;
+import bael.vulkan.memory.VmaMemoryAllocator as Vma;
+import bael.vulkan.memory.VmaMemoryAllocator.AllocationHandle;
+import bael.vulkan.Context;
 
 enum abstract VulkanMemoryClass(Int) {
 	var DeviceBuffer;
@@ -61,7 +61,7 @@ class VulkanAllocation {
 	public function mappedBytes(relativeOffset:Int, length:Int):hl.Bytes {
 		if (released || relativeOffset < 0 || length < 0 || Int64.ofInt(relativeOffset) + length > size
 			|| Int64.ofInt(relativeOffset) + length > 0x7FFFFFFF)
-			throw 'Invalid HashLink mapped range for Vulkan allocation $debugName';
+			throw 'Invalid MintaVM mapped range for Vulkan allocation $debugName';
 		if (mapped == null)
 			throw 'Vulkan allocation $debugName is not host visible';
 		return mapped.offset(relativeOffset);
@@ -70,7 +70,7 @@ class VulkanAllocation {
 	public function writeMapped(relativeOffset:Int, source:hl.Bytes, sourceOffset:Int, length:Int):Void {
 		if (released || relativeOffset < 0 || length < 0 || Int64.ofInt(relativeOffset) + length > size
 			|| Int64.ofInt(relativeOffset) + length > 0x7FFFFFFF)
-			throw 'Invalid HashLink mapped range for Vulkan allocation $debugName';
+			throw 'Invalid MintaVM mapped range for Vulkan allocation $debugName';
 		if (mapped == null)
 			throw 'Vulkan allocation $debugName is not host visible';
 		mapped.blit(relativeOffset, source, sourceOffset, length);

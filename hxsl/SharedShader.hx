@@ -394,7 +394,7 @@ class SharedShader {
 	#end
 
 	public static function compactMem<T>( mem : T ) {
-		#if (hl && heaps_compact_mem)
+		#if (hl && nipa_compact_mem)
 		mem = hl.Api.compact(mem, null, 0, null);
 		#end
 		return mem;

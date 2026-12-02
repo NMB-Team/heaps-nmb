@@ -1,9 +1,9 @@
 package hxd;
 
 /**
-	Base class for a Heaps application.
+	Base class for a Nipa application.
 
-	This class contains code to set up a typical Heaps app,
+	This class contains code to set up a typical Nipa app,
 	including 3D and 2D scene, input, update and loops.
 
 	It's designed to be a base class for an application entry point,
@@ -127,16 +127,16 @@ class App implements h3d.IDrawable {
 	}
 
 	public function render(e:h3d.Engine) {
-		var trace = NMBTrace.enabled();
-		if( trace ) NMBTrace.begin("heaps", "Scene 3D");
+		var trace = MintaTrace.enabled();
+		if( trace ) MintaTrace.begin("nipa", "Scene 3D");
 		try {
 			s3d.render(e);
 		} catch(e:Dynamic) {
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 			throw e;
 		}
-		if( trace ) NMBTrace.end("heaps");
-		if( trace ) NMBTrace.begin("heaps", "Scene 2D");
+		if( trace ) MintaTrace.end("nipa");
+		if( trace ) MintaTrace.begin("nipa", "Scene 2D");
 		try {
 			var upscaling = e.driver.upscaling;
 			switch( upscaling.getFrameGenUIMode() ) {
@@ -153,10 +153,10 @@ class App implements h3d.IDrawable {
 				s2d.render(e);
 			}
 		} catch(e:Dynamic) {
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 			throw e;
 		}
-		if( trace ) NMBTrace.end("heaps");
+		if( trace ) MintaTrace.end("nipa");
 	}
 
 	private function mark(name : String) {
@@ -223,70 +223,70 @@ class App implements h3d.IDrawable {
 	}
 
 	private function mainLoop() {
-		var trace = NMBTrace.enabled();
-		if( trace ) NMBTrace.begin("heaps", "Heaps Frame");
+		var trace = MintaTrace.enabled();
+		if( trace ) MintaTrace.begin("nipa", "Nipa Frame");
 		try {
-			if( trace ) NMBTrace.begin("heaps", "Timer");
+			if( trace ) MintaTrace.begin("nipa", "Timer");
 			try {
 				hxd.Timer.update();
 			} catch(e:Dynamic) {
-				if( trace ) NMBTrace.end("heaps");
+				if( trace ) MintaTrace.end("nipa");
 				throw e;
 			}
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 			if( trace ) {
-				NMBTrace.counter("heaps.frame", "Frame Time", hxd.Timer.elapsedTime * 1000);
-				NMBTrace.counter("heaps.frame", "FPS", hxd.Timer.fps());
-				NMBTrace.counter("heaps.frame", "Raw Frame Delta", hxd.Timer.elapsedTime * 1000);
+				MintaTrace.counter("nipa.frame", "Frame Time", hxd.Timer.elapsedTime * 1000);
+				MintaTrace.counter("nipa.frame", "FPS", hxd.Timer.fps());
+				MintaTrace.counter("nipa.frame", "Raw Frame Delta", hxd.Timer.elapsedTime * 1000);
 			}
-			if( trace ) NMBTrace.begin("heaps", "Events");
+			if( trace ) MintaTrace.begin("nipa", "Events");
 			try {
 				sevents.checkEvents();
 			} catch(e:Dynamic) {
-				if( trace ) NMBTrace.end("heaps");
+				if( trace ) MintaTrace.end("nipa");
 				throw e;
 			}
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 			if( isDisposed ) {
-				if( trace ) NMBTrace.end("heaps");
+				if( trace ) MintaTrace.end("nipa");
 				return;
 			}
-			if( trace ) NMBTrace.begin("heaps", "Game Update");
+			if( trace ) MintaTrace.begin("nipa", "Game Update");
 			try {
 				update(hxd.Timer.dt);
 			} catch(e:Dynamic) {
-				if( trace ) NMBTrace.end("heaps");
+				if( trace ) MintaTrace.end("nipa");
 				throw e;
 			}
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 			if( isDisposed ) {
-				if( trace ) NMBTrace.end("heaps");
+				if( trace ) MintaTrace.end("nipa");
 				return;
 			}
 			final dt = hxd.Timer.dt; // fetch again in case it's been modified in update()
-			if( trace ) NMBTrace.counter("heaps.frame", "Game DT", dt * 1000);
+			if( trace ) MintaTrace.counter("nipa.frame", "Game DT", dt * 1000);
 			s2d?.setElapsedTime(dt);
 			s3d?.setElapsedTime(dt);
-			if( trace ) NMBTrace.begin("heaps", "Render");
+			if( trace ) MintaTrace.begin("nipa", "Render");
 			try {
 				var rendered = engine.render(this);
 				if( trace && rendered ) {
-					NMBTrace.counter("heaps.render", "Draw Calls", engine.drawCalls);
-					NMBTrace.counter("heaps.render", "Triangles", engine.drawTriangles);
-					NMBTrace.counter("heaps.render", "Shader Switches", engine.shaderSwitches);
-					NMBTrace.counter("heaps.render", "Dispatches", engine.dispatches);
+					MintaTrace.counter("nipa.render", "Draw Calls", engine.drawCalls);
+					MintaTrace.counter("nipa.render", "Triangles", engine.drawTriangles);
+					MintaTrace.counter("nipa.render", "Shader Switches", engine.shaderSwitches);
+					MintaTrace.counter("nipa.render", "Dispatches", engine.dispatches);
 					engine.mem.traceCounters();
 				}
 			} catch(e:Dynamic) {
-				if( trace ) NMBTrace.end("heaps");
+				if( trace ) MintaTrace.end("nipa");
 				throw e;
 			}
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 		} catch(e:Dynamic) {
-			if( trace ) NMBTrace.end("heaps");
+			if( trace ) MintaTrace.end("nipa");
 			throw e;
 		}
-		if( trace ) NMBTrace.end("heaps");
+		if( trace ) MintaTrace.end("nipa");
 	}
 
 	/**

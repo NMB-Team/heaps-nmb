@@ -5,13 +5,13 @@ import hxd.Key.KeyCode;
 import hxd.Key.KeyCode.*;
 import hxd.impl.MouseMode;
 
-#if limen
-import limen.EventType;
-import limen.Event as LEvent;
-import limen.Window as LWindow;
-import limen.window.WindowFlags;
-import limen.Platform as LPlatform;
-import limen.Surface as LSurface;
+#if bael
+import bael.EventType;
+import bael.Event as LEvent;
+import bael.Window as LWindow;
+import bael.window.WindowFlags;
+import bael.Platform as LPlatform;
+import bael.Surface as LSurface;
 #end
 
 typedef Monitor = {
@@ -39,7 +39,7 @@ class Window {
 
 	var resizeEvents : List<Void -> Void>;
 	var eventTargets : List<Event -> Void>;
-	#if limen
+	#if bael
 	var eventWatchListeners : Array<{ listener : LEvent -> Void, callback : LEvent -> Void }> = [];
 	#end
 	var dropTargets : List<DropFileEvent -> Void>;
@@ -91,7 +91,7 @@ class Window {
 	public var currentMonitorIndex(get,never) : Int;
 	#end
 
-	#if limen
+	#if bael
 	var window : LWindow;
 	var touches : Array<{ deviceId : Int64, fingerId : Int64 }> = [];
 
@@ -115,7 +115,7 @@ class Window {
 	static var CODEMAP : Array<KeyCode> = [for( i in 0...2048 ) i];
 	static var MIN_HEIGHT = 720;
 	static var MIN_FRAMERATE = 60; // 30 and 60 are always allowed
-	#if limen
+	#if bael
 	@:noCompletion
 	static var suppressWindowEventWatch = false;
 	#end
@@ -129,7 +129,7 @@ class Window {
 		this.flags = flags;
 		var fixed = flags != null && flags.fixed != null ? flags.fixed : false;
 		var hidden = flags != null && flags.hidden != null ? flags.hidden : false;
-		#if limen
+		#if bael
 		var sdlFlags:Int64 = 0;
 		if (!fixed) sdlFlags |= WindowFlags.SDL_WINDOW_RESIZABLE;
 		if (hidden) sdlFlags |= WindowFlags.SDL_WINDOW_HIDDEN;
@@ -168,12 +168,12 @@ class Window {
 	public function close() {
 		if( !windowList.remove(this) )
 			return;
-		#if limen
+		#if bael
 		for( entry in eventWatchListeners )
 			LPlatform.removeEventWatchListener(entry.callback);
 		eventWatchListeners = [];
 		#end
-		#if (multidriver && limen)
+		#if (multidriver && bael)
 		window.destroy();
 		#end
 	}
@@ -195,7 +195,7 @@ class Window {
 			}
 	}
 
-	#if limen
+	#if bael
 	/** listeners run on the SDL event producer thread */
 	public function addEventWatchListener( listener : LEvent -> Void ) : Void {
 		var callback = function( event : LEvent ) {
@@ -234,9 +234,9 @@ class Window {
 	}
 
 	public function resize( width : Int, height : Int ) : Void {
-		#if limen
+		#if bael
 		if( window.displayMode == ExclusiveFullscreen ) {
-			#if (limen && hl_ver >= version("1.12.0") )
+			#if (bael && hl_ver >= version("1.12.0") )
 			var mode = getBestDisplayMode(width, height, refreshRate);
 			if(mode != null) {
 				window.setDisplayMode(mode.mode.width, mode.mode.height, mode.mode.refreshRate);
@@ -253,13 +253,13 @@ class Window {
 	}
 
 	public function setPosition(x: Int, y: Int) {
-		#if limen
+		#if bael
 		window.setPosition(x, y);
 		#end
 	}
 
 	public function addDragAndDropTarget( f : ( event : DropFileEvent ) -> Void ) : Void {
-		#if limen
+		#if bael
 		if (dropTargets.length == 0) {
 			LPlatform.setDragAndDropEnabled(true);
 		}
@@ -274,14 +274,14 @@ class Window {
 				break;
 			}
 		if ( dropTargets.length == 0 ) {
-			#if limen
+			#if bael
 			LPlatform.setDragAndDropEnabled(false);
 			#end
 		}
 	}
 
 	public function setCursorPos( x : Int, y : Int, emitEvent : Bool = false ) : Void {
-		#if limen
+		#if bael
 		if (mouseMode == Absolute) window.warpMouse(x, y);
 		#else
 		throw "Not implemented";
@@ -292,7 +292,7 @@ class Window {
 	}
 
 	public function captureMouseEvents(enable: Bool) : Void {
-		#if limen
+		#if bael
 		window.captureMouseEvents(enable);
 		#end
 	}
@@ -302,7 +302,7 @@ class Window {
 	inline function set_framerate( value : Null<Float> ) : Null<Float> return refreshRate = value;
 
 	function get_x() : Int {
-		#if limen
+		#if bael
 		return window.x;
 		#else
 		return 0;
@@ -310,7 +310,7 @@ class Window {
 	}
 
 	function get_y() : Int {
-		#if limen
+		#if bael
 		return window.y;
 		#else
 		return 0;
@@ -352,7 +352,7 @@ class Window {
 	}
 
 	function get_mouseClip() : Bool {
-		#if limen
+		#if bael
 		return window.grab;
 		#else
 		return false;
@@ -360,7 +360,7 @@ class Window {
 	}
 
 	function set_mouseClip( v : Bool ) : Bool {
-		#if limen
+		#if bael
 		return window.grab = v;
 		#else
 		if( v ) throw "Not implemented";
@@ -374,7 +374,7 @@ class Window {
 		var forced = onMouseModeChange(mouseMode, v);
 		if (forced != null) v = forced;
 
-		#if limen
+		#if bael
 		var relative = v != Absolute;
 		LPlatform.setRelativeMouseMode(relative);
 		if( useRelativeMousePolling ) {
@@ -399,7 +399,7 @@ class Window {
 						curMouseX = hxd.Math.iclamp(curMouseX, 0, width);
 						curMouseY = hxd.Math.iclamp(curMouseY, 0, height);
 					}
-					#if limen
+					#if bael
 					window.warpMouse(curMouseX, curMouseY);
 					#end
 				default:
@@ -433,7 +433,7 @@ class Window {
 		return true;
 	}
 
-	#elseif limen
+	#elseif bael
 
 	function set_presentMode( mode : PresentMode ) : PresentMode return presentMode = mode;
 
@@ -521,7 +521,7 @@ class Window {
 					curMouseY = e.mouseY;
 					eh = new Event(EMove, e.mouseX, e.mouseY);
 				case Relative(callback, _):
-					#if limen
+					#if bael
 					var ev = new Event(EMove, e.mouseXRel, e.mouseYRel);
 					#else
 					var ev = new Event(EMove, e.mouseX - curMouseX, e.mouseY - curMouseY);
@@ -535,7 +535,7 @@ class Window {
 						eh = ev;
 					}
 				case AbsoluteUnbound(_):
-					#if limen
+					#if bael
 					curMouseX += e.mouseXRel;
 					curMouseY += e.mouseYRel;
 					#else
@@ -547,7 +547,7 @@ class Window {
 		case MouseWheel:
 			eh = new Event(EWheel, mouseX, mouseY);
 			eh.wheelDelta = -e.wheelDelta;
-		#if limen
+		#if bael
 		case GamepadAdded, GamepadRemoved, GamepadButtonUp, GamepadButtonDown, GamepadAxis:
 			@:privateAccess hxd.Pad.onEvent( e );
 		case KeyDown:
@@ -606,12 +606,12 @@ class Window {
 			dropFiles = [];
 		#end
 		case DropFile:
-			#if limen
+			#if bael
 			dropFiles.push(new NativeDroppedFile(@:privateAccess String.fromUTF8(e.dropFile)));
 			#else
 			dropFiles.push(new NativeDroppedFile(@:privateAccess String.fromUCS2(e.dropFile)));
 			#end
-		#if limen
+		#if bael
 		case DropEnd:
 			var event = new DropFileEvent(
 				hxd.DropFileEvent.DropFileEventKind.Drop,
@@ -622,14 +622,14 @@ class Window {
 			dropFiles = null;
 		case KeyMapChanged:
 			HSystem.onKeyboardLayoutChange();
-		#else // limen post both Close+Quit
+		#else // bael post both Close+Quit
 		case Quit:
 			return onCloseEvent();
 		#end
 		// default:
 		}
 		if( eh != null ) {
-			#if limen
+			#if bael
 			eh.timestamp = e.timestamp;
 			#end
 			event(eh);
@@ -649,7 +649,7 @@ class Window {
 		return ret;
 	}
 
-	#if limen
+	#if bael
 	function processRelativeMouseDelta(dx:Int, dy:Int) {
 		switch (mouseMode) {
 			case Relative(callback, _):
@@ -757,7 +757,7 @@ class Window {
 			1071 => SCROLL_LOCK,
 			1072 => PAUSE_BREAK,
 			1083 => NUM_LOCK,
-			// LowerThan on AZERTY, none on QWERTY because limen uses sym code, instead of scancode - INTL_BACKSLASH always reports 0x5C, e.g. regular slash.
+			// LowerThan on AZERTY, none on QWERTY because bael uses sym code, instead of scancode - INTL_BACKSLASH always reports 0x5C, e.g. regular slash.
 			60 => INTL_BACKSLASH,
 
 			//1070 => PRINT_SCREEN
@@ -789,7 +789,7 @@ class Window {
 	function set_visible( v : Bool ) : Bool {
 		if( visible == v )
 			return v;
-		#if limen
+		#if bael
 		window.visible = v;
 		#end
 		if( flags != null )
@@ -798,14 +798,14 @@ class Window {
 	}
 
 	function get_displayMode() : DisplayMode {
-		#if limen
+		#if bael
 		return window.displayMode;
 		#end
 		return Windowed;
 	}
 
 	function set_displayMode( m : DisplayMode ) : DisplayMode {
-		#if limen
+		#if bael
 		var oldMode = window.displayMode;
 		#if (hl_ver >= version("1.12.0"))
 		if( window.displayMode != m ) {
@@ -872,7 +872,7 @@ class Window {
 		return m;
 	}
 
-	#if limen
+	#if bael
 	public function setIconICO(bytes:haxe.io.Bytes) : Void {
 		window.setIconICO(bytes);
 	}
@@ -883,7 +883,7 @@ class Window {
 	#end
 
 	public function setIcon(icon: hxd.BitmapData) : Void {
-		#if limen
+		#if bael
 		var pixels = icon.getPixels();
 		pixels.convert(BGRA);
 		var surf = LSurface.fromBGRA(pixels.bytes, pixels.width, pixels.height);
@@ -895,7 +895,7 @@ class Window {
 
 	#if (hl_ver >= version("1.12.0"))
 	public static function getMonitors() : Array<Monitor> {
-		#if limen
+		#if bael
 		return [for(m in LPlatform.getDisplays()) { name: m.name, width: m.width, height: m.height}];
 		#else
 		return [];
@@ -903,13 +903,13 @@ class Window {
 	}
 
 	public function setMaximized(maximized: Bool) : Void {
-		#if limen
+		#if bael
 		window.setMaximized(maximized);
 		#end
 	}
 
 	public function isMaximized() : Bool {
-		#if limen
+		#if bael
 		return window.isMaximized();
 		#else
 		return false;
@@ -918,7 +918,7 @@ class Window {
 
 	// If registry is set, return the default DisplaySetting when it's currently modified by the application.
 	public function getCurrentDisplaySetting(?monitorId : Int, registry : Bool = false) : DisplaySetting {
-		#if limen
+		#if bael
 		var mode = monitorId == null
 			? window.getCurrentDisplayMode(registry)
 			: LPlatform.getCurrentDisplayMode(LPlatform.getDisplays()[monitorId].id, registry);
@@ -933,7 +933,7 @@ class Window {
 		var f = [];
 		if(monitorId == null)
 			monitorId = monitor;
-		#if limen
+		#if bael
 		var m = LPlatform.getDisplays()[monitorId == null ? currentMonitorIndex : monitorId];
 		var l : Array<DisplaySetting> = [for( mode in LPlatform.getDisplayModes(m.id) ) { width: mode.width, height: mode.height, refreshRate: mode.refreshRate }];
 		#else
@@ -953,7 +953,7 @@ class Window {
 
 	function selectedMonitor() : Dynamic {
 		var m = if(monitor == null) currentMonitorIndex else monitor;
-		#if limen
+		#if bael
 		return LPlatform.getDisplays()[m];
 		#else
 		return null;
@@ -992,7 +992,7 @@ class Window {
 	}
 
 	function get_currentMonitorIndex() : Int {
-		#if limen
+		#if bael
 		return window.currentMonitor;
 		#else
 		return 0;
@@ -1001,13 +1001,13 @@ class Window {
 
 	#end
 	function get_title() : String {
-		#if limen
+		#if bael
 		return window.title;
 		#end
 		return "";
 	}
 	function set_title( t : String ) : String {
-		#if limen
+		#if bael
 		return window.title = t;
 		#end
 		return "";
@@ -1040,7 +1040,7 @@ class Window {
 		#end
 	}
 
-	#if limen
+	#if bael
 	static function processRelativeMouseEvents() {
 		if( !useRelativeMousePolling )
 			return;
@@ -1055,7 +1055,7 @@ class Window {
 	#end
 
 	function get_displayScale() {
-		#if limen
+		#if bael
 		return window.displayScale;
 		#else
 		return 1.0;

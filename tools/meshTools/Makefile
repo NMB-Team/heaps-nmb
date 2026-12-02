@@ -1,14 +1,14 @@
-# these are the default paths where hashlink is installed with `make install`
-ifndef HASHLINK
-HASHLINK=/usr/local/include
+# these are the default paths where minta is installed with `make install`
+ifndef MINTA
+MINTA=/usr/local/include
 endif
 
-ifndef HASHLINK_BIN
-HASHLINK=/usr/local/lib
+ifndef MINTA_BIN
+MINTA_BIN=/usr/local/lib
 endif
 
 all: codegen
-	gcc -I $HASHLINK -I out out/main.c -lhl -L${HASHLINK_BIN}/heaps.hdll -o meshtools
+	gcc -I "$(MINTA)" -I out out/main.c -L"$(MINTA_BIN)" -lminta "$(MINTA_BIN)/nipa.hdll" -o meshtools
 
 codegen:
 	haxe meshtools.hxml -D no-compilation

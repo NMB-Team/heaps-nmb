@@ -1,6 +1,6 @@
 package h3d.impl.driver.dx12;
 
-#if (limen && gfx_dx12)
+#if (bael && gfx_dx12)
 
 #if (gfx_d3d12_transient_aliasing && (!gfx_d3d12ma || console))
 #error "gfx_d3d12_transient_aliasing requires gfx_d3d12ma on desktop"
@@ -17,65 +17,65 @@ import h3d.impl.driver.QueryKind;
 import h3d.impl.driver.Texture;
 import h3d.impl.Upscaling;
 
-import limen.d3d12.Types.Address;
-import limen.d3d12.Types.Box;
-import limen.d3d12.Types.ClearValue;
-import limen.d3d12.Types.DxgiFormat;
-import limen.d3d12.command.Commands.CommandAllocator;
-import limen.d3d12.command.Commands.CommandList;
-import limen.d3d12.command.Commands.CommandQueue;
-import limen.d3d12.command.Commands.CommandSignature;
-import limen.d3d12.command.Commands.CommandSignatureDesc;
-import limen.d3d12.command.Commands.Fence;
-import limen.d3d12.command.Commands.IndexBufferView;
-import limen.d3d12.command.Commands.IndirectArgumentDesc;
-import limen.d3d12.command.Commands.VertexBufferView;
-import limen.d3d12.command.Commands.WaitEvent;
-import limen.d3d12.descriptor.DescriptorHeap.DescriptorRange;
-import limen.d3d12.descriptor.ResourceViews.Dx12ShaderResourceViewDesc;
-import limen.d3d12.descriptor.ResourceViews.RenderTargetViewDesc;
-import limen.d3d12.descriptor.ResourceViews.ShaderComponentMapping;
-import limen.d3d12.descriptor.ResourceViews.Tex2DArraySRV;
-import limen.d3d12.descriptor.ResourceViews.Tex2DSRV;
-import limen.d3d12.descriptor.ResourceViews.Tex3DSRV;
-import limen.d3d12.descriptor.ResourceViews.TexCubeSRV;
-import limen.d3d12.internal.D3D12Bindings as Driver;
-import limen.d3d12.internal.D3D12Bindings.Constant;
-import limen.d3d12.Types.Device;
-import limen.d3d12.Types.Factory;
-import limen.d3d12.Types.SwapChain;
-import limen.d3d12.DriverFlags;
-import limen.d3d12.internal.D3D12Bindings.Dx12DriverInstance;
-import limen.d3d12.internal.D3D12Bindings.InfoQueueFilter;
-import limen.d3d12.internal.D3D12Bindings.QueryVideoMemoryInfo;
-import limen.d3d12.pipeline.InputLayout.InputElementDesc;
-import limen.d3d12.pipeline.Pipeline.ComputePipelineStateDesc;
-import limen.d3d12.pipeline.Pipeline.Dx12Blend;
-import limen.d3d12.pipeline.Pipeline.Dx12BlendOp;
-import limen.d3d12.pipeline.Pipeline.Dx12ComparisonFunc;
-import limen.d3d12.pipeline.Pipeline.Dx12CullMode;
-import limen.d3d12.pipeline.Pipeline.Dx12SamplerDesc;
-import limen.d3d12.pipeline.Pipeline.Dx12StencilOp;
-import limen.d3d12.pipeline.Pipeline.GraphicsPipelineStateDesc;
-import limen.d3d12.pipeline.Pipeline.PipelineState;
-import limen.d3d12.pipeline.RootSignature.RootParameterConstants;
-import limen.d3d12.pipeline.RootSignature.RootParameterDescriptorTable;
-import limen.d3d12.pipeline.RootSignature.RootSignature;
-import limen.d3d12.pipeline.RootSignature.RootSignatureDesc;
-import limen.d3d12.pipeline.RootSignature.RootSignatureFlag;
-import limen.d3d12.query.Queries.QueryHeapDesc;
-import limen.d3d12.resource.Resources.Dx12Resource;
-import limen.d3d12.resource.Resources.GpuResource;
-import limen.d3d12.resource.Resources.HeapProperties;
-import limen.d3d12.resource.Resources.HeapFlag.CREATE_NOT_ZEROED;
-import limen.d3d12.resource.Resources.ResourceBarrier;
-import limen.d3d12.resource.Resources.ResourceDesc;
-import limen.d3d12.resource.Resources.ResourceFlag;
-import limen.d3d12.resource.Resources.ResourceState;
-import limen.d3d12.shader.ShaderCompiler;
+import bael.d3d12.Types.Address;
+import bael.d3d12.Types.Box;
+import bael.d3d12.Types.ClearValue;
+import bael.d3d12.Types.DxgiFormat;
+import bael.d3d12.command.Commands.CommandAllocator;
+import bael.d3d12.command.Commands.CommandList;
+import bael.d3d12.command.Commands.CommandQueue;
+import bael.d3d12.command.Commands.CommandSignature;
+import bael.d3d12.command.Commands.CommandSignatureDesc;
+import bael.d3d12.command.Commands.Fence;
+import bael.d3d12.command.Commands.IndexBufferView;
+import bael.d3d12.command.Commands.IndirectArgumentDesc;
+import bael.d3d12.command.Commands.VertexBufferView;
+import bael.d3d12.command.Commands.WaitEvent;
+import bael.d3d12.descriptor.DescriptorHeap.DescriptorRange;
+import bael.d3d12.descriptor.ResourceViews.Dx12ShaderResourceViewDesc;
+import bael.d3d12.descriptor.ResourceViews.RenderTargetViewDesc;
+import bael.d3d12.descriptor.ResourceViews.ShaderComponentMapping;
+import bael.d3d12.descriptor.ResourceViews.Tex2DArraySRV;
+import bael.d3d12.descriptor.ResourceViews.Tex2DSRV;
+import bael.d3d12.descriptor.ResourceViews.Tex3DSRV;
+import bael.d3d12.descriptor.ResourceViews.TexCubeSRV;
+import bael.d3d12.internal.D3D12Bindings as Driver;
+import bael.d3d12.internal.D3D12Bindings.Constant;
+import bael.d3d12.Types.Device;
+import bael.d3d12.Types.Factory;
+import bael.d3d12.Types.SwapChain;
+import bael.d3d12.DriverFlags;
+import bael.d3d12.internal.D3D12Bindings.Dx12DriverInstance;
+import bael.d3d12.internal.D3D12Bindings.InfoQueueFilter;
+import bael.d3d12.internal.D3D12Bindings.QueryVideoMemoryInfo;
+import bael.d3d12.pipeline.InputLayout.InputElementDesc;
+import bael.d3d12.pipeline.Pipeline.ComputePipelineStateDesc;
+import bael.d3d12.pipeline.Pipeline.Dx12Blend;
+import bael.d3d12.pipeline.Pipeline.Dx12BlendOp;
+import bael.d3d12.pipeline.Pipeline.Dx12ComparisonFunc;
+import bael.d3d12.pipeline.Pipeline.Dx12CullMode;
+import bael.d3d12.pipeline.Pipeline.Dx12SamplerDesc;
+import bael.d3d12.pipeline.Pipeline.Dx12StencilOp;
+import bael.d3d12.pipeline.Pipeline.GraphicsPipelineStateDesc;
+import bael.d3d12.pipeline.Pipeline.PipelineState;
+import bael.d3d12.pipeline.RootSignature.RootParameterConstants;
+import bael.d3d12.pipeline.RootSignature.RootParameterDescriptorTable;
+import bael.d3d12.pipeline.RootSignature.RootSignature;
+import bael.d3d12.pipeline.RootSignature.RootSignatureDesc;
+import bael.d3d12.pipeline.RootSignature.RootSignatureFlag;
+import bael.d3d12.query.Queries.QueryHeapDesc;
+import bael.d3d12.resource.Resources.Dx12Resource;
+import bael.d3d12.resource.Resources.GpuResource;
+import bael.d3d12.resource.Resources.HeapProperties;
+import bael.d3d12.resource.Resources.HeapFlag.CREATE_NOT_ZEROED;
+import bael.d3d12.resource.Resources.ResourceBarrier;
+import bael.d3d12.resource.Resources.ResourceDesc;
+import bael.d3d12.resource.Resources.ResourceFlag;
+import bael.d3d12.resource.Resources.ResourceState;
+import bael.d3d12.shader.ShaderCompiler;
 
 #if (gfx_d3d12ma && !console)
-import limen.d3d12.memory.D3D12MemoryAllocator;
+import bael.d3d12.memory.D3D12MemoryAllocator;
 import h3d.impl.driver.dx12.resource.ManagedBuffer;
 import h3d.impl.driver.dx12.resource.ManagedTexture;
 #end
@@ -109,7 +109,7 @@ import h3d.impl.driver.dx12.TempObjects;
 
 class DX12Driver extends h3d.impl.driver.Driver {
 
-	static inline function copyDescriptorsSimple(count:Int, dst:Address, src:Address, type:limen.d3d12.descriptor.DescriptorHeap.DescriptorHeapType) {
+	static inline function copyDescriptorsSimple(count:Int, dst:Address, src:Address, type:bael.d3d12.descriptor.DescriptorHeap.DescriptorHeapType) {
 		#if dx12_descriptor_profile
 		var started = haxe.Timer.stamp();
 		#end
@@ -125,7 +125,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 
 	var driver : Dx12DriverInstance;
 	var hasDeviceError = false;
-	var window : limen.Window;
+	var window : bael.Window;
 	var contextLost = new Map<h3d.Engine, Void -> Void>();
 	var frames : Array<DX12Frame>;
 	var frame : DX12Frame;
@@ -161,7 +161,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	var currentVertex : BufferData;
 	var currentVertexFormat : hxd.BufferFormat;
 	var currentVertexShader : CompiledShader;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	var compileMutex  = new sys.thread.Mutex();
 	var shaderBinaryMutex  = new sys.thread.Mutex();
 	var compilingCount = 0;
@@ -268,7 +268,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	}
 
 	public function new() {
-		window = @:privateAccess limen.Window.windows[0];
+		window = @:privateAccess bael.Window.windows[0];
 		var backends : Array<UpscalingBackend> = [];
 		#if dlss_allowed backends.push(new h3d.impl.driver.dx12.upscaling.DX12DlssBackend(this)); #end
 		#if fsr_allowed backends.push(new h3d.impl.driver.dx12.upscaling.DX12FsrBackend(this)); #end
@@ -372,7 +372,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 		var result = 0;
 		gpuAllocator = D3D12MemoryAllocator.create(nativeDevice, Driver.getAdapter(), result);
 		if( gpuAllocator == null )
-			throw 'gfx_d3d12ma: allocator creation failed (HRESULT $result); requires Limen built with LIMEN_BUILD_D3D12MA=ON';
+			throw 'gfx_d3d12ma: allocator creation failed (HRESULT $result); requires Bael built with BAEL_BUILD_D3D12MA=ON';
 		#end
 		nativeFactory = Driver.getFactory();
 		swapChain = null;
@@ -1378,28 +1378,28 @@ class DX12Driver extends h3d.impl.driver.Driver {
 		if( bytes != null )
 			return bytes;
 		var miss = shaderCache != null ? hxsl.ShaderMiss.report(rt) : null;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		shaderBinaryMutex.acquire();
 		#end
-		var tracing = hxd.NMBTrace.enabled();
+		var tracing = hxd.MintaTrace.enabled();
 		bytes = try {
 			var bytes = getBinaryPayload(sh.code, key);
 			if( bytes == null ) {
-				if( tracing ) { hxd.NMBTrace.shaderCompile(); hxd.NMBTrace.begin("heaps.shader", "Shader Compile"); }
+				if( tracing ) { hxd.MintaTrace.shaderCompile(); hxd.MintaTrace.begin("nipa.shader", "Shader Compile"); }
 				bytes = compiler.compile(sh.code, profile, SHADER_ARGS);
 				if( shaderCache != null )
 					shaderCache.saveCompiledShader(sh.code, bytes, key);
 			}
 			bytes;
 		} catch( e : Dynamic ) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			shaderBinaryMutex.release();
 			#end
-			if( tracing ) hxd.NMBTrace.end("heaps.shader");
+			if( tracing ) hxd.MintaTrace.end("nipa.shader");
 			throw "Failed to compile shader:\n" + (miss != null ? miss + "\n" : "") + sh.code + "\n\n" + e;
 		}
-		if( tracing ) hxd.NMBTrace.end("heaps.shader");
-		#if heaps_mt_hxsl_cache
+		if( tracing ) hxd.MintaTrace.end("nipa.shader");
+		#if nipa_mt_hxsl_cache
 		shaderBinaryMutex.release();
 		#end
 		return bytes;
@@ -1741,7 +1741,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	}
 
 	function compileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		// data is only released once no thread is compiling, as another thread might be compiling the same shader
 		compileMutex.acquire();
 		var sh = compiledShaders.get(shader.id);
@@ -1780,7 +1780,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 			shader.fragment.code ??= src.fragment.code;
 	}
 
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	function endCompile( shader : hxsl.RuntimeShader, compiled : CompiledShader ) {
 		compileMutex.acquire();
 		compilingCount--;
@@ -1798,24 +1798,24 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	#end
 
 	function doCompileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.acquire();
 		#end
 		var sh = compiledShaders.get(shader.id);
 		if( sh != null ) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.release();
 			#end
 			return sh;
 		}
 
 		if ( shader.hasBindless() && !useSM6_6 ) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.release();
 			#end
 			throw "Shader using bindless detected, but Shader Model 6.6 is not used: " + (h3d.impl.driver.Driver.requestedFeatures.has(Bindless) ? "SM6_6 unavailable on this device." : "call h3d.impl.driver.Driver.requestFeature(Bindless) before creating the engine.");
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.release();
 		#end
 
@@ -1842,7 +1842,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 			desc.cs.bytecodeLength = cs.length;
 			c.computePipeline = Driver.createComputePipelineState(desc);
 			c.vertexRegisters = res.registers[0];
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.acquire();
 			var prev = compiledShaders.get(shader.id);
 			if( prev != null ) {
@@ -1851,7 +1851,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 			}
 			#end
 			compiledShaders.set(shader.id, c);
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.release();
 			#end
 			return c;
@@ -1911,7 +1911,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 
 		//Driver.createGraphicsPipelineState(p);
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.acquire();
 		var prev = compiledShaders.get(shader.id);
 		if( prev != null ) {
@@ -1928,12 +1928,12 @@ class DX12Driver extends h3d.impl.driver.Driver {
 			inputLayout[i].alignedByteOffset = 1; // will trigger error if not set in makePipeline()
 
 		compiledShaders.set(shader.id, c);
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.release();
 		#end
 
 		psoConfigCache?.resolveConfig(c.shader, c.inputCount, function(builder) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			c.pipelineMutex.acquire();
 			#end
 			var cache = builder.lookup(c.pipelines, c.inputCount);
@@ -1948,7 +1948,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 					hxd.System.timeoutTick();
 				}
 			}
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			c.pipelineMutex.release();
 			#end
 		});
@@ -2334,7 +2334,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 				t.t = td;
 				textures.push(t);
 				if( i == 0 ) {
-					var info = new limen.d3d12.resource.Resources.ResourceAllocationInfo();
+					var info = new bael.d3d12.resource.Resources.ResourceAllocationInfo();
 					Driver.getResourceAllocationInfo(desc, info);
 					bytes = info.sizeInBytes;
 				}
@@ -3423,7 +3423,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 		if( !pipelineBuilder.needFlush )
 			return true;
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		currentShader.pipelineMutex.acquire();
 		#end
 		var cache = pipelineBuilder.lookup(currentShader.pipelines, currentShader.inputCount);
@@ -3442,7 +3442,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 				#if !js
 				hasDeviceError = true;
 				#end
-				#if heaps_mt_hxsl_cache
+				#if nipa_mt_hxsl_cache
 				currentShader.pipelineMutex.release();
 				#end
 				return false;
@@ -3450,7 +3450,7 @@ class DX12Driver extends h3d.impl.driver.Driver {
 			cache.pipeline = p;
 			psoConfigCache?.addConfig(currentShader.shader, cache);
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		currentShader.pipelineMutex.release();
 		#end
 		if ( currentPipelineState != cache.pipeline ) {
@@ -3463,13 +3463,13 @@ class DX12Driver extends h3d.impl.driver.Driver {
 	// MARKING
 
 	override function beginEvent( name : String ) {
-		#if heaps_debug_events
+		#if nipa_debug_events
 		frame.commandList.pixBeginEvent(0, @:privateAccess name.bytes);
 		#end
 	}
 
 	override function endEvent() {
-		#if heaps_debug_events
+		#if nipa_debug_events
 		frame.commandList.pixEndEvent();
 		#end
 	}

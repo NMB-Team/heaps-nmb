@@ -238,7 +238,7 @@ class GlslOut {
 	function addVar( v : TVar ) {
 		switch( v.type ) {
 		case TArray(t, size):
-			#if heaps_compact_mem
+			#if nipa_compact_mem
 			var v = v.clone();
 			#end
 			var old = v.type;
@@ -263,7 +263,7 @@ class GlslOut {
 			}
 			add((isVertex ? "vertex_" : "") + "uniform_buffer"+(uniformBuffer++));
 			add(" { ");
-			#if heaps_compact_mem
+			#if nipa_compact_mem
 			var v = v.clone();
 			#end
 			v.type = TArray(t,size);
@@ -1179,7 +1179,7 @@ class GlslOut {
 		}
 		if( isVertex ) {
 			/**
-				In Heaps and DirectX, vertex output Z position is in [0,1] range
+				In Nipa and DirectX, vertex output Z position is in [0,1] range
 				Whereas in OpenGL it's [-1, 1].
 				Given we have either [X, Y, 0, N] for zNear or [X, Y, F, F] for zFar,
 				this shader operation will map [0, 1] range to [-1, 1] for correct clipping.

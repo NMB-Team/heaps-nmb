@@ -13,7 +13,7 @@ install:
   - pushd samples
   - yes | haxelib install all
   - popd
-  - haxelib dev heaps .
+  - haxelib dev nipa .
   - haxelib list
 
 script:

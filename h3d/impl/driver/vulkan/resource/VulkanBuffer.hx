@@ -1,9 +1,9 @@
 package h3d.impl.driver.vulkan.resource;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import haxe.Int64;
-import limen.vulkan.memory.Memory.VkBuffer;
-import limen.vulkan.memory.Memory.VkBufferUsageFlag;
+import bael.vulkan.memory.Memory.VkBuffer;
+import bael.vulkan.memory.Memory.VkBufferUsageFlag;
 
 enum abstract VulkanBufferState(Int) {
 	var Undefined;

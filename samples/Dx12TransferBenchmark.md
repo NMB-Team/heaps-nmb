@@ -1,8 +1,8 @@
 # D3D12 transfer benchmark
 
 Compile `samples/Dx12TransferBenchmark.hx` with `gfx_dx12`, `default_gfx_dx12`,
-`gpu_memory_benchmark`, `limen`, `heaps` and `hl_ver=1.16.0`. Run:
-`hl transfer.hl result.json [--trim] [--debug]`. Add gfx_d3d12ma for managed resources.
+`gpu_memory_benchmark`, `bael`, `nipa` and `hl_ver=1.16.0`. Run:
+`minta transfer.hl result.json [--trim] [--debug]`. Add gfx_d3d12ma for managed resources.
 The historical A/B transfer-policy define was removed; use the earlier revision
 for its baseline. Synchronization fixes remain in the current implementation.
 

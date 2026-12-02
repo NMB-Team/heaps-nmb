@@ -1,7 +1,5 @@
 package hxd.fmt.kframes;
 
-// https://github.com/HeapsIO/Keyframes
-
 abstract KFSize<T:Float>(Array<T>) {
 	public var x(get, set) : T;
 	public var y(get, set) : T;
@@ -51,4 +49,3 @@ typedef KeyframesFile = {
 	var features : Array<KFFeature>;
 	var animation_groups : Array<{}>; // TODO
 }
-

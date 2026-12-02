@@ -155,7 +155,7 @@ class MemoryManager {
 
 	function freeBuffer( b : Buffer ) {
 		if( b.vbuf == null ) return;
-		#if (hl && limen)
+		#if (hl && bael)
 		b.indexedDrawGeneration = null;
 		#end
 		// in case it was allocated with a previous memory manager
@@ -203,7 +203,7 @@ class MemoryManager {
 			return false;
 
 		t.dispose();
-		if( hxd.NMBTrace.enabled() ) hxd.NMBTrace.instant("heaps.memory", "GPU Texture Cleanup");
+		if( hxd.MintaTrace.enabled() ) hxd.MintaTrace.instant("nipa.memory", "GPU Texture Cleanup");
 		return true;
 	}
 
@@ -284,38 +284,38 @@ class MemoryManager {
 			var stats = driver.getMemoryUsage();
 			memoryPressure = stats != null && stats.free / (1024 * 1024) <= autoDisposeGpuFreeMB;
 		}
-		if( memoryPressure && hxd.NMBTrace.enabled() )
-			hxd.NMBTrace.instant("heaps.memory", "GPU Memory Pressure");
+		if( memoryPressure && hxd.MintaTrace.enabled() )
+			hxd.MintaTrace.instant("nipa.memory", "GPU Memory Pressure");
 
 		var cleaned = cleanTextures(false);
 		nextAutoDispose = hxd.Timer.frameCount + (memoryPressure && cleaned ? 1 : 60);
 	}
 
 	public function tryFreeMemory() {
-		var trace = hxd.NMBTrace.enabled();
-		if( trace ) hxd.NMBTrace.begin("heaps.memory", "GPU OOM Recovery");
+		var trace = hxd.MintaTrace.enabled();
+		if( trace ) hxd.MintaTrace.begin("nipa.memory", "GPU OOM Recovery");
 		var size = bufferMemory + texMemory;
 		try {
 			if( !cleanTextures(false) ) garbage();
 			if( bufferMemory + texMemory == size ) errorOutOfMemory();
 		} catch( e : Dynamic ) {
-			if( trace ) hxd.NMBTrace.end("heaps.memory");
+			if( trace ) hxd.MintaTrace.end("nipa.memory");
 			throw e;
 		}
-		if( trace ) hxd.NMBTrace.end("heaps.memory");
+		if( trace ) hxd.MintaTrace.end("nipa.memory");
 	}
 
 	public function traceCounters() {
-		if( !hxd.NMBTrace.enabled() ) return;
+		if( !hxd.MintaTrace.enabled() ) return;
 		var usage = driver.getMemoryUsage();
 		var total = bufferMemory + texMemory;
-		hxd.NMBTrace.counter("heaps.memory", "GPU Buffer Memory", bufferMemory);
-		hxd.NMBTrace.counter("heaps.memory", "GPU Texture Memory", texMemory);
-		hxd.NMBTrace.counter("heaps.memory", "GPU Total Memory", usage == null ? total : usage.allocated);
-		hxd.NMBTrace.counter("heaps.memory", "GPU Other Memory", usage == null ? 0 : Math.max(0, usage.allocated - total));
-		hxd.NMBTrace.counter("heaps.memory", "GPU Max Memory", usage == null ? 0 : usage.total);
-		hxd.NMBTrace.counter("heaps.memory", "GPU Buffer Count", buffers.length);
-		hxd.NMBTrace.counter("heaps.memory", "GPU Texture Count", textures.length);
+		hxd.MintaTrace.counter("nipa.memory", "GPU Buffer Memory", bufferMemory);
+		hxd.MintaTrace.counter("nipa.memory", "GPU Texture Memory", texMemory);
+		hxd.MintaTrace.counter("nipa.memory", "GPU Total Memory", usage == null ? total : usage.allocated);
+		hxd.MintaTrace.counter("nipa.memory", "GPU Other Memory", usage == null ? 0 : Math.max(0, usage.allocated - total));
+		hxd.MintaTrace.counter("nipa.memory", "GPU Max Memory", usage == null ? 0 : usage.total);
+		hxd.MintaTrace.counter("nipa.memory", "GPU Buffer Count", buffers.length);
+		hxd.MintaTrace.counter("nipa.memory", "GPU Texture Count", textures.length);
 	}
 
 	@:allow(h3d.mat.Texture.dispose)

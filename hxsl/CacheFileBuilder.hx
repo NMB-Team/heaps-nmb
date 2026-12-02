@@ -74,7 +74,7 @@ class CacheFileBuilder {
 	public var platforms : Array<CacheFilePlatform> = [];
 	public var shaderLib : Map<String,String> = new Map();
 	public var dxInitDone = false;
-	#if (limen && gfx_dx12)
+	#if (bael && gfx_dx12)
 	public var dx12Driver : h3d.impl.driver.dx12.DX12Driver;
 	#end
 	public var dxShaderVersion = "5_0";
@@ -123,29 +123,29 @@ class CacheFileBuilder {
 	function generateShader( r : RuntimeShader, rd : RuntimeShader.RuntimeShaderData ) : { code : String, bytes : haxe.io.Bytes, profile : String } {
 		switch( platform ) {
 		case DirectX:
-			#if (limen && gfx_dx11 && !gfx_dx12)
+			#if (bael && gfx_dx11 && !gfx_dx12)
 			if( !dxInitDone ) {
-				limen.Platform.init(D3D11, [D3D11]);
-				var win = limen.Window.create({ title: "", width: 800, height: 600, visible: false });
-				limen.d3d11.internal.D3D11Bindings.create(
+				bael.Platform.init(D3D11, [D3D11]);
+				var win = bael.Window.create({ title: "", width: 800, height: 600, visible: false });
+				bael.d3d11.internal.D3D11Bindings.create(
 					win,
-					limen.d3d11.Types.Format.R8G8B8A8_UNORM,
-					limen.d3d11.DriverFlags.None
+					bael.d3d11.Types.Format.R8G8B8A8_UNORM,
+					bael.d3d11.DriverFlags.None
 				);
 				dxInitDone = true;
 			}
 			var out = new HlslOut();
 			var code = out.run(rd.data);
-			var bytes = limen.d3d11.shader.ShaderCompiler.compile(
+			var bytes = bael.d3d11.shader.ShaderCompiler.compile(
 				code,
 				"",
 				"main",
 				((rd.kind == Vertex) ? "vs_" : "ps_") + dxShaderVersion,
-				limen.d3d11.shader.ShaderCompiler.ShaderFlags.OptimizationLevel3
+				bael.d3d11.shader.ShaderCompiler.ShaderFlags.OptimizationLevel3
 			);
 			return { code : code, bytes : bytes, profile : dxShaderVersion };
 			#else
-			throw "DirectX compilation requires -lib limen with -D gfx_dx11";
+			throw "DirectX compilation requires -lib bael with -D gfx_dx11";
 			#end
 		case OpenGL:
 			if( rd.kind == Vertex ) {
@@ -195,10 +195,10 @@ class CacheFileBuilder {
 			sys.FileSystem.deleteFile(tmpOut);
 			return { code : code, bytes : data, profile : shaderCacheConfig };
 		case XBoxSeries, XBoxOneGDK:
-			#if (limen && gfx_dx12)
+			#if (bael && gfx_dx12)
 			if( !dxInitDone ) {
-				limen.Platform.init(D3D12, [D3D12]);
-				var win = limen.Window.create({ title: "", width: 800, height: 600, visible: false });
+				bael.Platform.init(D3D12, [D3D12]);
+				var win = bael.Window.create({ title: "", width: 800, height: 600, visible: false });
 				dxInitDone = true;
 				dx12Driver = new h3d.impl.driver.dx12.DX12Driver();
 			}
@@ -228,7 +228,7 @@ class CacheFileBuilder {
 			sys.FileSystem.deleteFile(tmpOut);
 			return { code : code, bytes : data, profile : profile };
 			#else
-			throw "-lib limen and -D gfx_dx12 are required to generate binaries for XBoxSeries";
+			throw "-lib bael and -D gfx_dx12 are required to generate binaries for XBoxSeries";
 			#end
 		case NX:
 			if( rd.kind == Vertex )

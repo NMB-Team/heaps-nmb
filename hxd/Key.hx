@@ -33,7 +33,7 @@ enum abstract KeyCode(Int) from Int to Int {
 	final QWERTY_COMMA = 188;
 	final QWERTY_PERIOD = 190;
 	final QWERTY_SLASH = 191;
-	final INTL_BACKSLASH = 226; // Backslash located next to left shift on some keyboards. Warning: Not available on Limen.
+	final INTL_BACKSLASH = 226; // Backslash located next to left shift on some keyboards. Warning: Not available on Bael.
 	final LEFT_WINDOW_KEY = 91;
 	final RIGHT_WINDOW_KEY = 92;
 	final CONTEXT_MENU = 93;

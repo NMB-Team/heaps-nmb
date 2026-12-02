@@ -214,7 +214,7 @@ class Scene extends Layers implements h3d.IDrawable implements hxd.SceneEvents.I
 	/**
 		Camera instance that handles the scene events.
 
-		Due to Heaps structure, only one Camera can work with the Interactives.
+		Due to Nipa structure, only one Camera can work with the Interactives.
 		Contrary to rendering, event handling does not check if layer is visible for the camera or not.
 
 		Should never be null. When set, if Camera does not belong to the Scene, it will be added with `Scene.addCamera`.
@@ -233,7 +233,7 @@ class Scene extends Layers implements h3d.IDrawable implements hxd.SceneEvents.I
 	public var renderer(get, set) : RenderContext;
 
 	var interactive : Array<Interactive>;
-	
+
 	/**
 		Set when `interactive` is no longer guaranteed to be in front-to-back order, either
 		because targets were added/removed or because the object tree was reordered.

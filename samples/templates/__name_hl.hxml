@@ -1,5 +1,5 @@
--lib heaps
--lib limen
+-lib nipa
+-lib bael
 -D hl-ver=1.15.0
 -hl ::name::.hl
 -main ::main::

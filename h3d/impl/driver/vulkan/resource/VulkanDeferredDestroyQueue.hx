@@ -1,7 +1,7 @@
 package h3d.impl.driver.vulkan.resource;
 
-#if (limen && gfx_vulkan)
-import limen.vulkan.Context;
+#if (bael && gfx_vulkan)
+import bael.vulkan.Context;
 
 private class VulkanRetiredResource {
 	public var serial:Int;

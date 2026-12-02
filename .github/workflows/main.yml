@@ -22,19 +22,19 @@ jobs:
           haxe --version
       - name: Install haxelib deps
         run: |
-          haxelib dev heaps .
-          haxelib git format https://github.com/HaxeFoundation/format
-          haxelib git hxbit https://github.com/ncannasse/hxbit
-          haxelib git hscript https://github.com/HaxeFoundation/hscript
-          haxelib git domkit https://github.com/HeapsIO/domkit
-          haxelib git hide https://github.com/HeapsIO/hide
-          haxelib git limen https://github.com/NMB-Team/limen
-          haxelib git castle https://github.com/ncannasse/castle
-          haxelib git hlopenal https://github.com/NMB-Team/hashlink-nmb master libs/openal
+          haxelib dev nipa .
+          haxelib git format https://github.com/HaxeFoundation/format --skip-dependecies
+          haxelib git hxbit https://github.com/HeapsIO/hxbit--skip-dependecies
+          haxelib git hscript https://github.com/HaxeFoundation/hscript --skip-dependecies
+          haxelib git domkit https://github.com/HeapsIO/domkit --skip-dependecies
+          haxelib git hide https://github.com/HeapsIO/hide --skip-dependecies
+          haxelib git bael https://github.com/NMB-Team/bael --skip-dependecies
+          haxelib git castle https://github.com/ncannasse/castle --skip-dependecies
+          haxelib git hlopenal https://github.com/NMB-Team/mintavm master libs/openal
       - name: Build all.hxml
         run: |
           haxe all.hxml
-      - name: Compile optional Limen integrations
+      - name: Compile optional Bael integrations
         run: |
           haxe display.hxml -D hl-ver=1.15.0 -D gfx_d3d12ma -D fsr_allowed -D dlss_allowed
       - name: Build samples
@@ -48,15 +48,15 @@ jobs:
   #     matrix:
   #       include:
   #         - backend: dx11
-  #           flags: -lib limen -D gfx_dx11
+  #           flags: -lib bael -D gfx_dx11
   #         - backend: dx12
-  #           flags: -lib limen -D gfx_dx12
+  #           flags: -lib bael -D gfx_dx12
   #         - backend: vulkan
-  #           flags: -lib limen -D gfx_vulkan
+  #           flags: -lib bael -D gfx_vulkan
   #         - backend: opengl
-  #           flags: -lib limen -D gfx_opengl
+  #           flags: -lib bael -D gfx_opengl
   #         - backend: multidriver
-  #           flags: -lib limen -D gfx_dx11 -D gfx_dx12 -D gfx_vulkan -D gfx_opengl
+  #           flags: -lib bael -D gfx_dx11 -D gfx_dx12 -D gfx_vulkan -D gfx_opengl
   #   runs-on: ubuntu-latest
   #   name: Graphics backend (${{ matrix.backend }})
   #   steps:
@@ -66,8 +66,8 @@ jobs:
   #         haxe-version: latest
   #     - name: Install haxelib deps
   #       run: |
-  #         haxelib dev heaps .
+  #         haxelib dev nipa .
   #         haxelib git format https://github.com/HaxeFoundation/format
-  #         haxelib git limen https://github.com/NMB-Team/limen
+  #         haxelib git bael https://github.com/NMB-Team/bael
   #    - name: Compile backend
   #      run: haxe tests/backend-smoke.hxml ${{ matrix.flags }}

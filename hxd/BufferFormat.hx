@@ -391,7 +391,7 @@ class BufferFormat {
 	static var ALL_FORMATS = new Map<String,Array<BufferFormat>>();
 
 	public static function fromID( uid : Int ) {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		makeMutex.acquire();
 		#end
 		var found = null;
@@ -401,17 +401,17 @@ class BufferFormat {
 					found = f;
 					break;
 				}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		makeMutex.release();
 		#end
 		return found;
 	}
 
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	static var makeMutex = new sys.thread.Mutex();
 	#end
 	public static function make( inputs : Array<BufferInput> ) {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		makeMutex.acquire();
 		var fmt = makeUnsafe(inputs);
 		makeMutex.release();
@@ -570,4 +570,3 @@ class MultiFormat {
 	}
 
 }
-

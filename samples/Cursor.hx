@@ -13,7 +13,7 @@ class Cursor extends SampleApp {
 		bmp.line(31, 0, 31, 31, 0xFF00FF00);
 
 		var animationSupported = false;
-		#if (js || limen)
+		#if (js || bael)
 		animationSupported = true;
 		#end
 
@@ -64,7 +64,7 @@ class Cursor extends SampleApp {
 		// `hxd.System.setCursor` function.
 		// Useful when game utilizes stylized cursors for everything.
 
-		// LIMEN note: Cursor offsetX and offsetY should remain inside frame bounds.
+		// BAEL note: Cursor offsetX and offsetY should remain inside frame bounds.
 		// This is a limitation of SDL (most likely for portability reasons).
 
 		var doOverride = false;

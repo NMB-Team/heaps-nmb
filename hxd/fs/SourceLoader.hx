@@ -18,7 +18,7 @@ class SourceLoader {
 	}
 	public static function initLivePaths() {
 		addLivePath(".");
-		addLivePathHaxelib(["heaps" #if hide,"hide"#end]);
+		addLivePathHaxelib(["nipa" #if hide,"hide"#end]);
 	}
 	#end
 

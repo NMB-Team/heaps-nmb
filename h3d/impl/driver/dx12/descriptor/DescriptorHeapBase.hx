@@ -1,13 +1,13 @@
 package h3d.impl.driver.dx12.descriptor;
 
-#if (limen && gfx_dx12)
+#if (bael && gfx_dx12)
 
-import limen.d3d12.Types.Address;
-import limen.d3d12.descriptor.DescriptorHeap.DescriptorHeap;
-import limen.d3d12.descriptor.DescriptorHeap.DescriptorHeapDesc;
-import limen.d3d12.descriptor.DescriptorHeap.DescriptorHeapFlags;
-import limen.d3d12.descriptor.DescriptorHeap.DescriptorHeapType;
-import limen.d3d12.internal.D3D12Bindings as Dx12;
+import bael.d3d12.Types.Address;
+import bael.d3d12.descriptor.DescriptorHeap.DescriptorHeap;
+import bael.d3d12.descriptor.DescriptorHeap.DescriptorHeapDesc;
+import bael.d3d12.descriptor.DescriptorHeap.DescriptorHeapFlags;
+import bael.d3d12.descriptor.DescriptorHeap.DescriptorHeapType;
+import bael.d3d12.internal.D3D12Bindings as Dx12;
 
 import haxe.Int64;
 import h3d.impl.DescriptorAllocationError;

@@ -3,11 +3,11 @@ package hxd;
 import haxe.Int64;
 
 #if hl
-#if limen
-import limen.Event;
-import limen.input.Gamepad as GameController;
-import limen.Platform as LPlatform;
-import limen.EventType;
+#if bael
+import bael.Event;
+import bael.input.Gamepad as GameController;
+import bael.Platform as LPlatform;
+import bael.EventType;
 #elseif (usesys && !hlmesa)
 import haxe.GameController;
 #else
@@ -87,7 +87,7 @@ class PadEvent {
 
 class Pad {
 
-	#if limen
+	#if bael
 	/**
 		Works with both DualShock and XBox controllers
 	**/
@@ -219,7 +219,7 @@ class Pad {
 	#end
 
 	public static var DEFAULT_CONFIG : PadConfig =
-		#if limen CONFIG_SDL
+		#if bael CONFIG_SDL
 		#elseif usesys GameController.CONFIG
 		#elseif js  CONFIG_JS_STD
 		#else ({}:Dynamic) #end;
@@ -289,7 +289,7 @@ class Pad {
 	}
 
 	public function rumble( strength : Float, time_s : Float ){
-		#if limen
+		#if bael
 		d.rumble( strength, Std.int(time_s*1000.) );
 		#elseif usesys
 		d.rumble( strength, time_s );
@@ -319,7 +319,7 @@ class Pad {
 
 	function get_name() {
 		if( index < 0 ) return "Dummy GamePad";
-		#if (limen || usesys)
+		#if (bael || usesys)
 		return d.name;
 		#elseif js
 		return d.id;
@@ -343,7 +343,7 @@ class Pad {
 	#if js
 	var d : js.html.Gamepad;
 	static var pads : Map<Int, hxd.Pad> = new Map();
-	#elseif (limen || usesys)
+	#elseif (bael || usesys)
 	var d : GameController;
 	static var pads : Map<Int, hxd.Pad> = new Map();
 	#end
@@ -357,12 +357,12 @@ class Pad {
 			return;
 		#end
 		waitPad = onPad;
-		#if limen
+		#if bael
 		if( !initDone ) {
 			initDone = true;
 			var sticks = LPlatform.getJoysticks();
 			for( stick in sticks )
-				initPad( stick, LPlatform.getTimestamp() ); // startup enumeration records when heaps discovers the device
+				initPad( stick, LPlatform.getTimestamp() ); // startup enumeration records when nipa discovers the device
 			haxe.MainLoop.add(syncPads, -1);
 		}
 		#elseif usesys
@@ -414,7 +414,7 @@ class Pad {
 	}
 	#end
 
-	#if limen
+	#if bael
 
 	inline function _setAxis( axisId : Int, value : Int ) : Float{
 		var v = value / 0x7FFF;

@@ -1,7 +1,7 @@
 package h3d.impl.driver.dx11;
 
-#if (limen && gfx_dx11)
-import limen.d3d11.pipeline.InputLayout.Layout;
+#if (bael && gfx_dx11)
+import bael.d3d11.pipeline.InputLayout.Layout;
 
 @:noCompletion
 class CompiledShader {

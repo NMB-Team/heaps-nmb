@@ -1,8 +1,8 @@
 package hxd;
 
-#if (limen && !macro)
-import limen.Surface as LSurface;
-import limen.cursor.Cursor as LCursor;
+#if (bael && !macro)
+import bael.Surface as LSurface;
+import bael.cursor.Cursor as LCursor;
 #end
 
 enum Cursor {
@@ -31,20 +31,20 @@ class CustomCursor {
 	var offsetY : Int;
 	#if macro
 	var alloc : Array<Dynamic>;
-	#elseif limen
+	#elseif bael
 	var alloc : Array<LCursor>;
 	#elseif js
 	var alloc : Array<String>;
 	#else
 	var alloc : Dynamic;
 	#end
-	#if (limen && !macro)
+	#if (bael && !macro)
 	var allocSurfaces : Array<LSurface>;
 	var allocPixels : Array<hxd.Pixels>;
 	#end
 
-	// Heaps-side cursor animation for target that do not support native animated cursors.
-	#if (limen || js)
+	// Nipa-side cursor animation for target that do not support native animated cursors.
+	#if (bael || js)
 	var frameDelay : Float;
 	var frameTime : Float;
 	var frameIndex : Int;
@@ -55,14 +55,14 @@ class CustomCursor {
 		this.speed = speed;
 		this.offsetX = offsetX;
 		this.offsetY = offsetY;
-		#if (limen || js)
+		#if (bael || js)
 		frameDelay = 1 / speed;
 		frameTime = 0;
 		frameIndex = 0;
 		#end
 	}
 
-	#if (limen || js)
+	#if (bael || js)
 	public function reset() : Void {
 		frameTime = 0;
 		frameIndex = 0;
@@ -92,7 +92,7 @@ class CustomCursor {
 			f.dispose();
 		frames = [];
 		if( alloc != null ) {
-			#if (limen && !macro)
+			#if (bael && !macro)
 			for (cur in alloc) {
 				cur.free();
 			}

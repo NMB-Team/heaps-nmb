@@ -1,8 +1,8 @@
 package h3d.impl.driver.dx12.resource;
 
-#if (limen && gfx_dx12)
-import limen.d3d12.resource.Resources.GpuResource;
-import limen.d3d12.resource.Resources.ResourceState;
+#if (bael && gfx_dx12)
+import bael.d3d12.resource.Resources.GpuResource;
+import bael.d3d12.resource.Resources.ResourceState;
 
 class ResourceData {
 	public var res : GpuResource;

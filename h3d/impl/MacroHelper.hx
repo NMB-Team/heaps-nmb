@@ -10,7 +10,7 @@ class MacroHelper {
 		switch( e.expr ) {
 		case EField({ expr: EConst(CIdent("gl" | "GL")) }, name) if( members != null ):
 			var owner = members.get(name);
-			if( owner == null ) Context.error("Unknown Limen OpenGL member: " + name, e.pos);
+			if( owner == null ) Context.error("Unknown Bael OpenGL member: " + name, e.pos);
 			e.expr = Context.parse(owner + "." + name, e.pos).expr;
 		case EConst(CIdent("gl")):
 			e.expr = EConst(CIdent("GL"));
@@ -21,10 +21,10 @@ class MacroHelper {
 
 	public static function replaceGL() {
 		var members : Map<String,String> = null;
-		if( Context.defined("limen") ) {
+		if( Context.defined("bael") ) {
 			members = new Map();
 			for( module in ["command.Commands", "device.Capabilities", "format.Formats", "pipeline.State", "query.Queries", "render.Framebuffers", "resource.Buffers", "resource.Textures", "shader.Shaders", "vertex.VertexArrays"] ) {
-				var path = "limen.opengl." + module;
+				var path = "bael.opengl." + module;
 				switch( Context.getType(path) ) {
 				case TInst(c, _):
 					for( field in c.get().statics.get() ) members.set(field.name, path);

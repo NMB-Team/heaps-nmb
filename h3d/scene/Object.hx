@@ -782,7 +782,7 @@ class Object {
 
 	function syncRec( ctx : RenderContext ) {
 		#if sceneprof h3d.impl.SceneProf.mark(this); #end
-		#if heaps_prefetch untyped $prefetch(children.length, 2); #end
+		#if nipa_prefetch untyped $prefetch(children.length, 2); #end
 		if( currentAnimation != null ) {
 			var old = parent;
 			var dt = ctx.elapsedTime;
@@ -837,7 +837,7 @@ class Object {
 				break;
 			if( c.lastFrame != ctx.frame ) {
 				if( changed ) c.posChanged = true;
-				#if heaps_prefetch untyped $prefetch(children[p+1], 2); #end
+				#if nipa_prefetch untyped $prefetch(children[p+1], 2); #end
 				c.syncRec(ctx);
 			}
 			// if the object was removed, let's restart again.

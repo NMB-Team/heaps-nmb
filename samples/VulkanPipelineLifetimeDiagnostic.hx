@@ -73,7 +73,7 @@ class VulkanPipelineLifetimeDiagnostic extends hxd.App {
 	}
 	static function main() {
 		hxd.GraphicsDriverConfig.setCurrent(Vulkan);
-		limen.vulkan.internal.VulkanBindings.ENABLE_VALIDATION = Sys.args().indexOf('--validation') >= 0;
+		bael.vulkan.internal.VulkanBindings.ENABLE_VALIDATION = Sys.args().indexOf('--validation') >= 0;
 		new VulkanPipelineLifetimeDiagnostic();
 	}
 }

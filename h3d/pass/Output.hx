@@ -128,7 +128,7 @@ class Output {
 	public function draw( passes : h3d.pass.PassList, ?sort : h3d.pass.PassList -> Void ) {
 		if( passes.isEmpty() )
 			return;
-		var trace = hxd.NMBTrace.enabled();
+		var trace = hxd.MintaTrace.enabled();
 		var passName = @:privateAccess passes.current.pass.name;
 		var engine = ctx.engine;
 		var drawCalls = 0, shaderSwitches = 0, dispatches = 0;
@@ -140,7 +140,7 @@ class Output {
 			dispatches = engine.dispatches;
 		}
 		beginEvent(passName);
-		if( trace ) hxd.NMBTrace.begin("heaps.pass", passName);
+		if( trace ) hxd.MintaTrace.begin("nipa.pass", passName);
 		if( trace && engine.gpuTrace == null ) engine.gpuTrace = new h3d.impl.GpuTrace(engine.driver);
 		var gpuQuery = trace ? engine.gpuTrace.begin(passName, ctx.frame) : null;
 		try {
@@ -169,18 +169,18 @@ class Output {
 		} catch(e:Dynamic) {
 			if( gpuQuery != null ) engine.gpuTrace.end(gpuQuery);
 			endEvent();
-			if( trace ) hxd.NMBTrace.end("heaps.pass");
+			if( trace ) hxd.MintaTrace.end("nipa.pass");
 			throw e;
 		}
 		if( trace ) {
-			hxd.NMBTrace.counter("heaps.pass", "Pass Draw Calls", engine.drawCalls - drawCalls);
-			hxd.NMBTrace.counter("heaps.pass", "Pass Triangles", engine.drawTriangles - triangles);
-			hxd.NMBTrace.counter("heaps.pass", "Pass Shader Switches", engine.shaderSwitches - shaderSwitches);
-			hxd.NMBTrace.counter("heaps.pass", "Pass Dispatches", engine.dispatches - dispatches);
+			hxd.MintaTrace.counter("nipa.pass", "Pass Draw Calls", engine.drawCalls - drawCalls);
+			hxd.MintaTrace.counter("nipa.pass", "Pass Triangles", engine.drawTriangles - triangles);
+			hxd.MintaTrace.counter("nipa.pass", "Pass Shader Switches", engine.shaderSwitches - shaderSwitches);
+			hxd.MintaTrace.counter("nipa.pass", "Pass Dispatches", engine.dispatches - dispatches);
 		}
 		endEvent();
 		if( gpuQuery != null ) engine.gpuTrace.end(gpuQuery);
-		if( trace ) hxd.NMBTrace.end("heaps.pass");
+		if( trace ) hxd.MintaTrace.end("nipa.pass");
 		ctx.nextPass();
 	}
 }

@@ -1,7 +1,7 @@
 package h3d.impl.driver.dx12.descriptor;
 
-#if (limen && gfx_dx12)
-import limen.d3d12.descriptor.DescriptorHeap.DescriptorHeapType;
+#if (bael && gfx_dx12)
+import bael.d3d12.descriptor.DescriptorHeap.DescriptorHeapType;
 
 class ScratchHeapArray {
 	#if dx12_descriptor_profile
@@ -31,7 +31,7 @@ class ScratchHeapArray {
 		#end
 	}
 
-	public function checkSize(minSize:Int, toRelease:Array<limen.d3d12.resource.Resources.Dx12Resource>) {
+	public function checkSize(minSize:Int, toRelease:Array<bael.d3d12.resource.Resources.Dx12Resource>) {
 		if(minSize <= size) return;
 		var limit = DescriptorHeapBase.shaderVisibleCapacity(type);
 		if(minSize > limit)

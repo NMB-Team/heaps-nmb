@@ -1,8 +1,8 @@
 package h3d.impl.driver.dx12.shader;
 
-#if (limen && gfx_dx12)
-import limen.d3d12.Types.Address;
-import limen.d3d12.resource.Resources.GpuResource;
+#if (bael && gfx_dx12)
+import bael.d3d12.Types.Address;
+import bael.d3d12.resource.Resources.GpuResource;
 
 import h3d.impl.driver.Texture;
 

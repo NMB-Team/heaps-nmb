@@ -1,6 +1,6 @@
 package h3d.impl.driver.vulkan.shader;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import hxsl.Ast.BufferKind;
 import hxsl.Ast.SizeDecl;
 import hxsl.Ast.TVar;
@@ -13,7 +13,7 @@ import hxsl.VulkanGlslLayout.VulkanGlslBinding;
 import hxsl.VulkanGlslLayout.VulkanGlslBindlessLayout;
 import hxsl.VulkanGlslLayout.VulkanGlslConstantBlock;
 import hxsl.VulkanGlslLayout.VulkanGlslConstantMember;
-import limen.vulkan.device.DeviceLimits.VkPhysicalDeviceLimits;
+import bael.vulkan.device.DeviceLimits.VkPhysicalDeviceLimits;
 
 enum abstract VulkanShaderStage(Int) from Int to Int {
 	final Vertex = 0x00000001;

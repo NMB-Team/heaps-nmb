@@ -18,7 +18,7 @@ class VulkanTransientPair extends hxd.App {
 	}
 
 	static function main() {
-		limen.vulkan.internal.VulkanBindings.ENABLE_VALIDATION = true;
+		bael.vulkan.internal.VulkanBindings.ENABLE_VALIDATION = true;
 		new VulkanTransientPair();
 	}
 }

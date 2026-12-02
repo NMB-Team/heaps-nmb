@@ -16,8 +16,8 @@ typedef StreamStats = {
 	var status : String;
 	var gpuUsed : Float;
 	var gpuBudget : Float;
-	var heapsTextureBytes : Float;
-	var heapsBufferBytes : Float;
+	var nipaTextureBytes : Float;
+	var nipaBufferBytes : Float;
 	var readsQueued : Int;
 	var readsInFlight : Int;
 	var completedWaiting : Int;
@@ -78,7 +78,7 @@ class TextureStreamDebug {
 		var st : StreamStats = {
 			count : 0, residentBytes : TextureStream.residentBytes, fullBytes : 0., visible : 0, visibleBytes : 0., hidden : 0, hiddenBytes : 0.,
 			freeable : 0, freeableBytes : 0., freeableWaiting : 0, excessBytes : TextureStream.excessBytes,
-			maxVisibleSize : TextureStream.maxVisibleSize, status : TextureStream.status, gpuUsed : -1., gpuBudget : -1., heapsTextureBytes : -1., heapsBufferBytes : -1.,
+			maxVisibleSize : TextureStream.maxVisibleSize, status : TextureStream.status, gpuUsed : -1., gpuBudget : -1., nipaTextureBytes : -1., nipaBufferBytes : -1.,
 			readsQueued : TextureStream.queue.length, readsInFlight : TextureStream.readsInFlight, completedWaiting : TextureStream.completed.length,
 		};
 		for( s in TextureStream.streams ) {
@@ -109,8 +109,8 @@ class TextureStreamDebug {
 		}
 		var mem = engine == null ? null : engine.mem.stats();
 		if( mem != null ) {
-			st.heapsTextureBytes = mem.textureMemory;
-			st.heapsBufferBytes = mem.bufferMemory;
+			st.nipaTextureBytes = mem.textureMemory;
+			st.nipaBufferBytes = mem.bufferMemory;
 		}
 		return st;
 	}

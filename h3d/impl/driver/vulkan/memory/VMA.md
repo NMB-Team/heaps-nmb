@@ -1,11 +1,11 @@
 # Vulkan memory
 
-Vulkan always uses VMA through Limen. No allocator-selection define is needed.
-Build Limen with `LIMEN_BUILD_VMA=ON` and deploy matching `limen.hdll` and
-`vulkan.limen`. Existing native caches may retain an old OFF setting.
+Vulkan always uses VMA through Bael. No allocator-selection define is needed.
+Build Bael with `BAEL_BUILD_VMA=ON` and deploy matching `bael.hdll` and
+`vulkan.bael`. Existing native caches may retain an old OFF setting.
 
 Four allocator instances isolate device buffers, device images, uploads and
-readbacks. Heaps owns Vulkan objects and submission tracking; destroy objects
+readbacks. Nipa owns Vulkan objects and submission tracking; destroy objects
 before releasing their allocations. Allocator disposal rejects live allocations.
 Host-visible allocations stay mapped until retirement. Mapped pointers and cache
 ranges are allocation-relative; VMA handles non-coherent atom alignment.
@@ -20,4 +20,4 @@ full upload/readback contents and explicitly shuts down the driver. For portable
 layers set `VK_LAYER_PATH`; use `VK_LAYER_VALIDATE_SYNC=1` for synchronization
 validation. Require the final frame summary and check stderr, not just exit status.
 
-See Limen `GPU_MEMORY_ARCHITECTURE.md` for native ownership and limitations.
+See Bael `GPU_MEMORY_ARCHITECTURE.md` for native ownership and limitations.

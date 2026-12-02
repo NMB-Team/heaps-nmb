@@ -291,19 +291,19 @@ class Batcher extends h3d.scene.Object {
 						p.pass.removeShader(s);
 	}
 
-	/** whether the active Limen renderer can use GPU-generated batches */
+	/** whether the active Bael renderer can use GPU-generated batches */
 	public static function supportsGpuDriven(driver : h3d.impl.driver.Driver) : Bool {
 		if( !driver.hasFeature(Bindless) || !driver.hasFeature(ComputeShaders) )
 			return false;
 
-		#if (hl && limen && gfx_vulkan)
+		#if (hl && bael && gfx_vulkan)
 		var vulkan = Std.downcast(driver, h3d.impl.driver.vulkan.VulkanDriver);
 		if( vulkan != null ) @:privateAccess {
 			var caps = vulkan.capabilities;
 			return caps != null && caps.drawIndirectCount && caps.multiDrawIndirect && caps.drawIndirectFirstInstance;
 		}
 		#end
-		#if (hl && limen && gfx_dx12)
+		#if (hl && bael && gfx_dx12)
 		if( Std.isOfType(driver, h3d.impl.driver.dx12.DX12Driver) )
 			return true;
 		#end
@@ -1771,7 +1771,7 @@ private class BatchPass {
 		if( visible > 0x1000000 || data > 0x4000000 )
 			return false;
 
-		#if (hl && limen && gfx_vulkan)
+		#if (hl && bael && gfx_vulkan)
 		var vk = Std.downcast(ctx.engine.driver, h3d.impl.driver.vulkan.VulkanDriver);
 		if( vk != null ) @:privateAccess {
 			var limits = vk.limits;

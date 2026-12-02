@@ -206,7 +206,7 @@ class RenderGraph {
 		return resource;
 	}
 
-	/** A custom pass may record graphics, compute or transfer work through Heaps. */
+	/** A custom pass may record graphics, compute or transfer work through Nipa. */
 	public function addPass(name : String, record : (Engine, RenderGraph) -> Void, sideEffect = false, external = false) : GraphPass {
 		checkMutable();
 		if( record == null ) throw "A custom render pass requires a callback";

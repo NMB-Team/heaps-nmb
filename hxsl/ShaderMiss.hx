@@ -13,7 +13,7 @@ class ShaderMiss {
 	public static inline var PREFIX = "[ShaderMiss] ";
 	public static var onMiss : ShaderMiss -> Void;
 	static var reported : Map<String, ShaderMiss> = [];
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	static var mutex = new sys.thread.Mutex();
 	#end
 
@@ -27,7 +27,7 @@ class ShaderMiss {
 	public static function report( rt : RuntimeShader ) : ShaderMiss {
 		if( onMiss == null )
 			return null;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.acquire();
 		#end
 		var m = reported.get(rt.spec.signature);
@@ -36,7 +36,7 @@ class ShaderMiss {
 			reported.set(rt.spec.signature, m);
 			try onMiss(m) catch( e : Dynamic ) {}
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.release();
 		#end
 		return m;

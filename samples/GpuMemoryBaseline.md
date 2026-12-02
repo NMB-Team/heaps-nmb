@@ -1,13 +1,13 @@
 # GPU allocation benchmark
 
 ```powershell
-haxe -lib heaps -cp . -cp samples -lib limen -D gfx_vulkan -D default_gfx_vulkan -D gpu_memory_benchmark -D hl_ver=1.16.0 -main GpuMemoryBaseline -hl gpu-memory-vulkan.hl
-hl gpu-memory-vulkan.hl baseline-vulkan.json
-haxe -lib heaps -cp . -cp samples -lib limen -D gfx_dx12 -D default_gfx_dx12 -D gpu_memory_benchmark -D hl_ver=1.16.0 -main GpuMemoryBaseline -hl gpu-memory-dx12.hl
-hl gpu-memory-dx12.hl baseline-dx12.json
+haxe -lib nipa -cp . -cp samples -lib bael -D gfx_vulkan -D default_gfx_vulkan -D gpu_memory_benchmark -D hl_ver=1.16.0 -main GpuMemoryBaseline -hl gpu-memory-vulkan.hl
+minta gpu-memory-vulkan.hl baseline-vulkan.json
+haxe -lib nipa -cp . -cp samples -lib bael -D gfx_dx12 -D default_gfx_dx12 -D gpu_memory_benchmark -D hl_ver=1.16.0 -main GpuMemoryBaseline -hl gpu-memory-dx12.hl
+minta gpu-memory-dx12.hl baseline-dx12.json
 ```
 
-Vulkan requires a VMA-enabled Limen runtime. D3D12 defaults to legacy allocation;
+Vulkan requires a VMA-enabled Bael runtime. D3D12 defaults to legacy allocation;
 add `gfx_d3d12ma` for the managed path and use matching native modules.
 
 Five workloads run in order: 2,048 3-KiB buffers; 1,024 32x32 RGBA8 textures;

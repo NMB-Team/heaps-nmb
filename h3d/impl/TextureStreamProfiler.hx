@@ -278,8 +278,8 @@ class TextureStreamProfiler extends h2d.Object {
 		row("Disk reads", '${s.readsQueued} queued, ${s.readsInFlight} reading, ${s.completedWaiting} read and waiting to be applied');
 		if( s.gpuUsed >= 0 )
 			row("VRAM", '${mb(s.gpuUsed)} MB used of ${mb(s.gpuBudget)} MB' + (s.gpuUsed > s.gpuBudget ? " (over budget)" : ""), s.gpuUsed > s.gpuBudget);
-		if( s.heapsTextureBytes >= 0 )
-			row("Allocated", 'textures ${mb(s.heapsTextureBytes)} MB, buffers ${mb(s.heapsBufferBytes)} MB');
+		if( s.nipaTextureBytes >= 0 )
+			row("Allocated", 'textures ${mb(s.nipaTextureBytes)} MB, buffers ${mb(s.nipaBufferBytes)} MB');
 		info.setRows(infoRows, infoColors);
 		refreshBudgetControls();
 

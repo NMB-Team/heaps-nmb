@@ -1,6 +1,6 @@
 package h3d.impl.driver.vulkan.transfer;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import haxe.Int64;
 import h3d.impl.driver.vulkan.memory.VulkanMemoryAllocator;
 import h3d.impl.driver.vulkan.resource.VulkanAllocation.VulkanMemoryClass;
@@ -10,13 +10,13 @@ import h3d.impl.driver.vulkan.resource.VulkanBuffer.VulkanUploadBuffer;
 import h3d.impl.driver.vulkan.resource.VulkanImage;
 import h3d.impl.driver.vulkan.resource.VulkanImage.VulkanImageState;
 import h3d.impl.driver.vulkan.resource.VulkanResourceState;
-import limen.vulkan.Vulkan as VulkanRuntime;
-import limen.vulkan.command.Commands.VkCommandBuffer;
-import limen.vulkan.internal.VulkanBindings;
-import limen.vulkan.Context;
-import limen.vulkan.memory.Memory.VkBufferImageCopy;
-import limen.vulkan.memory.Memory.VkBufferUsageFlag;
-import limen.vulkan.memory.Memory.VkMemoryPropertyFlag;
+import bael.vulkan.Vulkan as VulkanRuntime;
+import bael.vulkan.command.Commands.VkCommandBuffer;
+import bael.vulkan.internal.VulkanBindings;
+import bael.vulkan.Context;
+import bael.vulkan.memory.Memory.VkBufferImageCopy;
+import bael.vulkan.memory.Memory.VkBufferUsageFlag;
+import bael.vulkan.memory.Memory.VkMemoryPropertyFlag;
 
 private class VulkanUploadPage {
 	public final buffer:VulkanUploadBuffer;

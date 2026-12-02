@@ -150,7 +150,7 @@ enum FontType {
 /**
 	An instance of a text font.
 
-	Heaps comes with a default Font that covers basic ASCII characters, and can be retrieved via `hxd.res.DefaultFont.get()`.
+	Nipa comes with a default Font that covers basic ASCII characters, and can be retrieved via `hxd.res.DefaultFont.get()`.
 **/
 class Font {
 	/**

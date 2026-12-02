@@ -126,11 +126,11 @@ class Globals {
 
 	static var ALL : Array<String>;
 	static var MAP : Map<String,Int>;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	static var idMutex = new sys.thread.Mutex();
 	#end
 	public static function allocID( path : String ) : Int {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		idMutex.acquire();
 		#end
 		if( MAP == null ) {
@@ -143,7 +143,7 @@ class Globals {
 			ALL.push(path);
 			MAP.set(path, id);
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		idMutex.release();
 		#end
 		return id;

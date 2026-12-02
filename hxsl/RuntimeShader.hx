@@ -83,7 +83,7 @@ class ShaderInstanceDesc {
 class RuntimeShader {
 
 	static var UID = 0;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	static var uidMutex = new sys.thread.Mutex();
 	#end
 
@@ -106,11 +106,11 @@ class RuntimeShader {
 	@:allow(h3d.Engine) var failed : String;
 
 	public function new() {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		uidMutex.acquire();
 		#end
 		id = UID++;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		uidMutex.release();
 		#end
 	}

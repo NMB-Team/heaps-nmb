@@ -1,13 +1,13 @@
 package h3d.impl.driver.vulkan.resource;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import h3d.impl.driver.vulkan.resource.VulkanBuffer.VulkanBufferState;
 import h3d.impl.driver.vulkan.resource.VulkanImage.VulkanImageState;
-import limen.vulkan.command.Commands.VkCommandBuffer;
-import limen.vulkan.command.Commands.VkPipelineStage2;
-import limen.vulkan.memory.Memory.VkAccess2;
-import limen.vulkan.memory.Memory.VkImageLayout;
-import limen.vulkan.memory.Memory.VkImageAspectFlag;
+import bael.vulkan.command.Commands.VkCommandBuffer;
+import bael.vulkan.command.Commands.VkPipelineStage2;
+import bael.vulkan.memory.Memory.VkAccess2;
+import bael.vulkan.memory.Memory.VkImageLayout;
+import bael.vulkan.memory.Memory.VkImageAspectFlag;
 
 class VulkanResourceState {
 	@:noCompletion public static var barrierCount(default, null) = 0;

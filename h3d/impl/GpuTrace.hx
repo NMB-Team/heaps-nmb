@@ -25,7 +25,7 @@ class GpuTrace {
 	public function new(driver) this.driver = driver;
 
 	public function begin(name : String, frame : Int) : PassQuery {
-		if( !supported || !hxd.NMBTrace.durationAvailable() ) return null;
+		if( !supported || !hxd.MintaTrace.durationAvailable() ) return null;
 		var entry = free.pop();
 		if( entry == null ) {
 			if( allocated == MAX_QUERIES ) return null;
@@ -47,7 +47,7 @@ class GpuTrace {
 		entry.name = name;
 		entry.frame = frame;
 		// TimeElapsed supplies duration only; this is the CPU submission clock
-		entry.timestamp = hxd.NMBTrace.now();
+		entry.timestamp = hxd.MintaTrace.now();
 		return entry;
 	}
 
@@ -63,7 +63,7 @@ class GpuTrace {
 	}
 
 	public function poll(frame : Int) {
-		if( !supported || !hxd.NMBTrace.enabled() ) return;
+		if( !supported || !hxd.MintaTrace.enabled() ) return;
 		var i = 0;
 		while( i < pending.length ) {
 			var entry = pending[i];
@@ -71,7 +71,7 @@ class GpuTrace {
 			try {
 				if( !driver.queryResultAvailable(entry.query) ) { i++; continue; }
 				var duration = driver.queryResult(entry.query) / 1000.;
-				if( Math.isFinite(duration) && duration >= 0 ) hxd.NMBTrace.duration("heaps.gpu", entry.name, entry.timestamp, duration);
+				if( Math.isFinite(duration) && duration >= 0 ) hxd.MintaTrace.duration("nipa.gpu", entry.name, entry.timestamp, duration);
 				pending.splice(i, 1);
 				free.push(entry);
 			} catch( e : Dynamic ) {

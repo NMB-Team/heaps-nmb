@@ -1,12 +1,12 @@
 package h3d.impl.driver.dx12.frame;
 
-#if (limen && gfx_dx12)
-import limen.d3d12.Types.Address;
-import limen.d3d12.command.Commands.CommandAllocator;
-import limen.d3d12.command.Commands.CommandList;
-import limen.d3d12.query.Queries.QueryHeap;
-import limen.d3d12.resource.Resources.Dx12Resource;
-import limen.d3d12.resource.Resources.GpuResource;
+#if (bael && gfx_dx12)
+import bael.d3d12.Types.Address;
+import bael.d3d12.command.Commands.CommandAllocator;
+import bael.d3d12.command.Commands.CommandList;
+import bael.d3d12.query.Queries.QueryHeap;
+import bael.d3d12.resource.Resources.Dx12Resource;
+import bael.d3d12.resource.Resources.GpuResource;
 
 import haxe.Int64;
 import h3d.impl.allocator.BlockAllocator;

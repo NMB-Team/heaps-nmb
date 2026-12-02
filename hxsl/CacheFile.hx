@@ -53,7 +53,7 @@ class CacheFile extends Cache {
 	function getPlatformTag() {
 		#if usesys
 		return Sys.systemName().toLowerCase();
-		#elseif limen
+		#elseif bael
 		return switch (hxd.GraphicsDriverConfig.getCurrentOrDefault()) {
 			case hxd.GraphicsDriverApi.Dx12: "dx12";
 			case hxd.GraphicsDriverApi.Dx11: "directx";

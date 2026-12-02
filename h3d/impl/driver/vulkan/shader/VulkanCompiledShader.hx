@@ -1,7 +1,7 @@
 package h3d.impl.driver.vulkan.shader;
 
-#if (limen && gfx_vulkan)
-import limen.vulkan.Types.ArrayStruct;
+#if (bael && gfx_vulkan)
+import bael.vulkan.Types.ArrayStruct;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanFragmentOutputInterface;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanProgramLayout;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanConstantBlock;
@@ -11,13 +11,13 @@ import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderAbi;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanVertexShaderInterface;
 import h3d.impl.driver.vulkan.resource.VulkanBuffer;
 import h3d.impl.driver.vulkan.resource.VulkanImage.VulkanTexture;
-import limen.vulkan.descriptor.Descriptors.VkDescriptorSetLayout;
-import limen.vulkan.memory.Memory.VkBuffer;
-import limen.vulkan.memory.Memory.VkImageView;
-import limen.vulkan.sampler.Samplers.VkSampler;
-import limen.vulkan.Context;
-import limen.vulkan.pipeline.Pipeline.VkPipelineLayout;
-import limen.vulkan.pipeline.Pipeline.VkPipelineShaderStage;
+import bael.vulkan.descriptor.Descriptors.VkDescriptorSetLayout;
+import bael.vulkan.memory.Memory.VkBuffer;
+import bael.vulkan.memory.Memory.VkImageView;
+import bael.vulkan.sampler.Samplers.VkSampler;
+import bael.vulkan.Context;
+import bael.vulkan.pipeline.Pipeline.VkPipelineLayout;
+import bael.vulkan.pipeline.Pipeline.VkPipelineShaderStage;
 
 class VulkanComputeMetadata {
 	public final localSizeX:Int;

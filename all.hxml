@@ -1,4 +1,4 @@
--lib heaps
+-lib nipa
 -lib castle
 -lib hxbit
 --macro include('h3d')
@@ -9,15 +9,15 @@
 -D apicheck
 --each
 
--js heaps.js
--xml heaps_js.xml
+-js nipa.js
+-xml nipa_js.xml
 
 --next
 
--hl heaps.hl
--lib limen
+-hl nipa.hl
+-lib bael
 -lib hlopenal
--xml heaps_hl.xml
+-xml nipa_hl.xml
 hxsl.CacheFileBuilder
 -D default_gfx_opengl
 -D gfx_opengl
@@ -25,10 +25,10 @@ hxsl.CacheFileBuilder
 
 --next
 
--hl heaps.hl
--lib limen
+-hl nipa.hl
+-lib bael
 -lib hlopenal
--xml heaps_vulkan.xml
+-xml nipa_vulkan.xml
 hxsl.CacheFileBuilder
 -D default_gfx_vulkan
 -D gfx_vulkan
@@ -36,20 +36,20 @@ hxsl.CacheFileBuilder
 
 --next
 
--hl heaps.hl
--lib limen
+-hl nipa.hl
+-lib bael
 -lib hlopenal
--xml heaps_d3d11.xml
+-xml nipa_d3d11.xml
 -D default_gfx_dx11
 -D gfx_dx11
 -D hl-ver=1.15.0
 
 --next
 
--hl heaps.hl
--lib limen
+-hl nipa.hl
+-lib bael
 -lib hlopenal
 -D default_gfx_dx12
 -D gfx_dx12
--xml heaps_d3d12.xml
+-xml nipa_d3d12.xml
 -D hl-ver=1.15.0

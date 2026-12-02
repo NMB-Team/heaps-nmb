@@ -27,7 +27,7 @@ class GPoint {
 	}
 }
 
-#if heaps_gl_geometry_probe
+#if nipa_gl_geometry_probe
 @:build(GlGeometryProbe.build())
 #end
 private class GraphicsContent extends h3d.prim.Primitive {

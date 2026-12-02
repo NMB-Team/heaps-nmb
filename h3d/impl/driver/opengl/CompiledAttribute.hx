@@ -1,6 +1,6 @@
 package h3d.impl.driver.opengl;
 
-#if (js || usegl || (limen && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))))
+#if (js || usegl || (bael && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))))
 @:noCompletion
 class CompiledAttribute {
 	public var index : Int;

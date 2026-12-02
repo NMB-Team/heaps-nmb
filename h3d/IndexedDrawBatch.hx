@@ -1,6 +1,6 @@
 package h3d;
 
-#if (hl && limen)
+#if (hl && bael)
 /**
 	Reusable indexed triangle ranges sharing one vertex and index buffer pair.
 	Encode and submit on the rendering thread. Each submission uses the active
@@ -23,7 +23,7 @@ class IndexedDrawBatch {
 		if( vertex.vbuf == null || index.vbuf == null || vertex.engine != index.engine ||
 			vertex.flags.has(IndexBuffer) || !index.flags.has(IndexBuffer) )
 			throw "Indexed draw batch requires live vertex and index buffers from the same engine";
-		// leave room for hashlink array headers and allocator alignment
+		// leave room for minta array headers and allocator alignment
 		if( capacity < 1 || capacity > ((0x7FFE0000 - 4) >> 3) )
 			throw "Invalid indexed draw batch capacity";
 

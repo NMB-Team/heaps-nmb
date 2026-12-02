@@ -1,38 +1,38 @@
 package h3d.impl.driver.dx12.upscaling;
 
-#if (limen && gfx_dx12 && dlss_allowed && !macro)
+#if (bael && gfx_dx12 && dlss_allowed && !macro)
 
 import h3d.impl.Upscaling;
 import h3d.impl.driver.dx12.DX12Driver;
-import limen.d3d12.internal.D3D12Bindings;
-import limen.d3d12.Types.SwapChain;
-import limen.d3d12.resource.Resources;
-import limen.d3d12.command.Commands.CommandList;
-import limen.dlss.resource.DLSSBufferType;
-import limen.dlss.frame.DLSSConstants;
-import limen.dlss.frame.DLSSFrameToken;
-import limen.dlss.DLSSFeature;
-import limen.dlss.DLSSResult;
-import limen.dlss.frame.DLSSMatrix;
-import limen.dlss.upscaling.DLSSMode;
-import limen.dlss.upscaling.DLSSOptimalSettings;
-import limen.dlss.upscaling.DLSSOptions;
-import limen.dlss.upscaling.DLSSPreset;
-import limen.dlss.resource.DLSSResource;
-import limen.dlss.resource.DLSSResourceLifecycle;
-import limen.dlss.frame.DLSSVector;
-import limen.dlss.framegen.DLSSGFlag;
-import limen.dlss.framegen.DLSSGModeNative;
-import limen.dlss.framegen.DLSSGOptions;
-import limen.dlss.framegen.DLSSGStateInfo;
-import limen.dlss.pcl.PCLHotKey;
-import limen.dlss.pcl.PCLMarker;
-import limen.dlss.reflex.ReflexFrameReport;
-import limen.dlss.reflex.ReflexModeNative;
-import limen.dlss.reflex.ReflexStateInfo;
-import limen.dlss.DLSS as LimenDlss;
-import limen.postprocess.PostProcessDevice;
-import limen.postprocess.TextureResource;
+import bael.d3d12.internal.D3D12Bindings;
+import bael.d3d12.Types.SwapChain;
+import bael.d3d12.resource.Resources;
+import bael.d3d12.command.Commands.CommandList;
+import bael.dlss.resource.DLSSBufferType;
+import bael.dlss.frame.DLSSConstants;
+import bael.dlss.frame.DLSSFrameToken;
+import bael.dlss.DLSSFeature;
+import bael.dlss.DLSSResult;
+import bael.dlss.frame.DLSSMatrix;
+import bael.dlss.upscaling.DLSSMode;
+import bael.dlss.upscaling.DLSSOptimalSettings;
+import bael.dlss.upscaling.DLSSOptions;
+import bael.dlss.upscaling.DLSSPreset;
+import bael.dlss.resource.DLSSResource;
+import bael.dlss.resource.DLSSResourceLifecycle;
+import bael.dlss.frame.DLSSVector;
+import bael.dlss.framegen.DLSSGFlag;
+import bael.dlss.framegen.DLSSGModeNative;
+import bael.dlss.framegen.DLSSGOptions;
+import bael.dlss.framegen.DLSSGStateInfo;
+import bael.dlss.pcl.PCLHotKey;
+import bael.dlss.pcl.PCLMarker;
+import bael.dlss.reflex.ReflexFrameReport;
+import bael.dlss.reflex.ReflexModeNative;
+import bael.dlss.reflex.ReflexStateInfo;
+import bael.dlss.DLSS as BaelDlss;
+import bael.postprocess.PostProcessDevice;
+import bael.postprocess.TextureResource;
 
 @:access(h3d.impl.driver.dx12.DX12Driver)
 class DX12DlssBackend extends UpscalingBackend {
@@ -93,7 +93,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		frameToken = null;
 		dlssgMode = Off;
 		reflexMode = Off;
-		if( wanted.toInt() == 0 || !LimenDlss.isAvailable() )
+		if( wanted.toInt() == 0 || !BaelDlss.isAvailable() )
 			return;
 		var features = [];
 		if( wanted.has(Upscaler) ) features.push(DLSSFeature.DLSS);
@@ -102,7 +102,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		var nativeFeatures = new hl.NativeArray<Int>(features.length);
 		for( i => f in features )
 			nativeFeatures[i] = f;
-		slInitResult = LimenDlss.init(Upscaling.DEBUG, nativeFeatures, CHECK_SIGNATURE);
+		slInitResult = BaelDlss.init(Upscaling.DEBUG, nativeFeatures, CHECK_SIGNATURE);
 		slReady = slInitResult == 0;
 	}
 
@@ -113,29 +113,29 @@ class DX12DlssBackend extends UpscalingBackend {
 		var device = new PostProcessDevice(D3D12, driver.nativeDevice);
 		var dlssOk = false;
 		if( wanted.has(Upscaler) ) {
-			dlssSupportResult = LimenDlss.isFeatureSupported(device, DLSSFeature.DLSS);
+			dlssSupportResult = BaelDlss.isFeatureSupported(device, DLSSFeature.DLSS);
 			dlssOk = dlssSupportResult == 0;
 		}
-		var dlssgOk = wanted.has(FrameGen) && LimenDlss.isFeatureSupported(device, DLSSFeature.FRAMEGEN) == 0;
-		var reflexOk = (wanted.has(LowLatency) || dlssgOk) && LimenDlss.isFeatureSupported(device, DLSSFeature.REFLEX) == 0;
+		var dlssgOk = wanted.has(FrameGen) && BaelDlss.isFeatureSupported(device, DLSSFeature.FRAMEGEN) == 0;
+		var reflexOk = (wanted.has(LowLatency) || dlssgOk) && BaelDlss.isFeatureSupported(device, DLSSFeature.REFLEX) == 0;
 		if( !dlssOk && !dlssgOk && !reflexOk ) {
-			LimenDlss.shutdown();
+			BaelDlss.shutdown();
 			slReady = false;
 			return;
 		}
-		D3D12Bindings.setDevice(LimenDlss.upgradeDevice(driver.nativeDevice));
-		slReady = LimenDlss.setDevice(new PostProcessDevice(D3D12, D3D12Bindings.getDevice())) == 0;
+		D3D12Bindings.setDevice(BaelDlss.upgradeDevice(driver.nativeDevice));
+		slReady = BaelDlss.setDevice(new PostProcessDevice(D3D12, D3D12Bindings.getDevice())) == 0;
 		if( !slReady )
 			return;
 		if( wanted.has(FrameGen) && !dlssgOk )
-			LimenDlss.setFeatureLoaded(DLSSFeature.FRAMEGEN, false);
+			BaelDlss.setFeatureLoaded(DLSSFeature.FRAMEGEN, false);
 		dlssReady = dlssOk;
 		framegenReady = dlssgOk;
 		if( reflexOk ) {
-			pclReady = LimenDlss.isFeatureSupported(device, DLSSFeature.PCL) == 0 && LimenDlss.pclInitStats() == 0;
+			pclReady = BaelDlss.isFeatureSupported(device, DLSSFeature.PCL) == 0 && BaelDlss.pclInitStats() == 0;
 			if( reflexState == null )
 				reflexState = new ReflexStateInfo();
-			reflexReady = LimenDlss.reflexSetOptions(ReflexModeNative.OFF, 0, false, PCLHotKey.USE_PING_MESSAGE, 0) == 0;
+			reflexReady = BaelDlss.reflexSetOptions(ReflexModeNative.OFF, 0, false, PCLHotKey.USE_PING_MESSAGE, 0) == 0;
 		}
 		if( dlssReady ) supported.set(Upscaler);
 		if( framegenReady ) supported.set(FrameGen);
@@ -144,7 +144,7 @@ class DX12DlssBackend extends UpscalingBackend {
 
 	override function release( unused : haxe.EnumFlags<UpscalingFeature> ) {
 		if( unused.has(FrameGen) && framegenReady ) {
-			LimenDlss.setFeatureLoaded(DLSSFeature.FRAMEGEN, false);
+			BaelDlss.setFeatureLoaded(DLSSFeature.FRAMEGEN, false);
 			framegenReady = false;
 		}
 		if( unused.has(LowLatency) )
@@ -154,22 +154,22 @@ class DX12DlssBackend extends UpscalingBackend {
 	override function afterCreateQueue() {
 		if( !slReady )
 			return;
-				driver.nativeQueue = LimenDlss.getNativeQueue(driver.directQueue);
+				driver.nativeQueue = BaelDlss.getNativeQueue(driver.directQueue);
 
-		D3D12Bindings.setFactory(LimenDlss.upgradeFactory(driver.nativeFactory));
+		D3D12Bindings.setFactory(BaelDlss.upgradeFactory(driver.nativeFactory));
 	}
 
 	override function afterCreateSwapChain() {
 		if( slReady && driver.swapChain != null )
-			driver.setSwapChain(LimenDlss.upgradeSwapChain(driver.swapChain));
+			driver.setSwapChain(BaelDlss.upgradeSwapChain(driver.swapChain));
 	}
 
 	override function beginFrame() {
 		if( !slReady )
 			return;
-		frameToken = LimenDlss.getNewFrameToken(driver.frameCount);
+		frameToken = BaelDlss.getNewFrameToken(driver.frameCount);
 		if( reflexReady )
-			LimenDlss.reflexGetState(reflexState);
+			BaelDlss.reflexGetState(reflexState);
 	}
 
 	override function begin() {
@@ -205,10 +205,10 @@ class DX12DlssBackend extends UpscalingBackend {
 			return;
 		if( dlssgMode != Off ) {
 			setDlssgMode(Off, 1, true);
-			LimenDlss.setFeatureLoaded(DLSSFeature.FRAMEGEN, false);
+			BaelDlss.setFeatureLoaded(DLSSFeature.FRAMEGEN, false);
 		}
 		driver.waitGpu();
-		LimenDlss.shutdown();
+		BaelDlss.shutdown();
 		slReady = false;
 		dlssReady = false;
 		framegenReady = false;
@@ -269,7 +269,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		options.outputWidth = targetWidth;
 		options.outputHeight = targetHeight;
 		options.preset = DLSSPreset.PRESET_K;
-		var result : DLSSResult = cast LimenDlss.getOptimalSettings(options, optimalSettings);
+		var result : DLSSResult = cast BaelDlss.getOptimalSettings(options, optimalSettings);
 		if( result != DLSSResult.Ok )
 			return null;
 		settings.renderWidth = optimalSettings.optimalRenderWidth;
@@ -286,7 +286,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		options.outputHeight = output.height;
 		options.colorBufferHDR = params.colorBufferHDR;
 		options.preset = DLSSPreset.PRESET_K;
-		lastResult = cast LimenDlss.setOptions(options);
+		lastResult = cast BaelDlss.setOptions(options);
 		if( lastResult != DLSSResult.Ok )
 			return false;
 
@@ -297,7 +297,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		addTag(DLSSBufferType.COLOROUT, output);
 		flushTags(cmd);
 		setConstants(params);
-		lastResult = cast LimenDlss.evaluateFeature(frameToken, cmd, DLSSFeature.DLSS);
+		lastResult = cast BaelDlss.evaluateFeature(frameToken, cmd, DLSSFeature.DLSS);
 		driver.endExternalCommands();
 		return lastResult == DLSSResult.Ok || lastResult == DLSSResult.WarnOutOfVRAM;
 	}
@@ -306,7 +306,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		if( !dlssReady )
 			return;
 		driver.waitGpu();
-		LimenDlss.freeResources(DLSSFeature.DLSS);
+		BaelDlss.freeResources(DLSSFeature.DLSS);
 	}
 
 	override function setFrameGenMode( mode : FrameGenMode, numFramesToGenerate : Int, releaseResources : Bool ) : Bool {
@@ -353,7 +353,7 @@ class DX12DlssBackend extends UpscalingBackend {
 			case On: ReflexModeNative.LOW_LATENCY;
 			case OnWithBoost: ReflexModeNative.LOW_LATENCY_WITH_BOOST;
 		}
-		if( LimenDlss.reflexSetOptions(native, frameLimitUs, false, PCLHotKey.USE_PING_MESSAGE, 0) != 0 )
+		if( BaelDlss.reflexSetOptions(native, frameLimitUs, false, PCLHotKey.USE_PING_MESSAGE, 0) != 0 )
 			return false;
 		reflexMode = mode;
 		return true;
@@ -361,7 +361,7 @@ class DX12DlssBackend extends UpscalingBackend {
 
 	override function lowLatencySleep() {
 		if( reflexReady && frameToken != null )
-			LimenDlss.reflexSleep(frameToken);
+			BaelDlss.reflexSleep(frameToken);
 	}
 
 	override function latencyMarker( m : LatencyMarker ) {
@@ -369,7 +369,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		case SimulationStart:
 			if( pclReady && frameToken != null ) {
 				pclMarker(PCLMarker.SIMULATION_START);
-				LimenDlss.pclPollPing(frameToken);
+				BaelDlss.pclPollPing(frameToken);
 			}
 		case SimulationEnd:
 			pclMarker(PCLMarker.SIMULATION_END);
@@ -388,7 +388,7 @@ class DX12DlssBackend extends UpscalingBackend {
 
 	inline function pclMarker( marker : PCLMarker ) {
 		if( slReady && pclReady && frameToken != null )
-			LimenDlss.pclSetMarker(frameToken, marker);
+			BaelDlss.pclSetMarker(frameToken, marker);
 	}
 
 	function addTag( type : DLSSBufferType, t : h3d.mat.Texture ) {
@@ -418,7 +418,7 @@ class DX12DlssBackend extends UpscalingBackend {
 				r.lifecycle = DLSSResourceLifecycle.VALID_UNTIL_PRESENT;
 				driver.markUsed(t);
 			}
-			LimenDlss.setTagForFrame(frameToken, resources, count, cmd);
+			BaelDlss.setTagForFrame(frameToken, resources, count, cmd);
 		}
 		tagTypes.resize(0);
 		tagTextures.resize(0);
@@ -482,7 +482,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		c.motionVectorsJittered = params.motionVectorsJittered;
 		c.minRelativeLinearDepthObjectSeparation = 40.0;
 
-		LimenDlss.setConstants(frameToken, c);
+		BaelDlss.setConstants(frameToken, c);
 	}
 
 	function setDlssgMode( mode : FrameGenMode, numFramesToGenerate : Int, releaseResources : Bool ) : Bool {
@@ -502,18 +502,18 @@ class DX12DlssBackend extends UpscalingBackend {
 			dlssgFrames = numFramesToGenerate;
 
 		dlssgOptions.flags = DLSSGFlag.RETAIN_RESOURCES_WHEN_OFF;
-		if( LimenDlss.dlssgSetOptions(dlssgOptions) != 0 )
+		if( BaelDlss.dlssgSetOptions(dlssgOptions) != 0 )
 			return false;
 
 		dlssgMode = mode;
 		refreshDLSSGState();
 		if( mode == Off && releaseResources )
-			LimenDlss.freeResources(DLSSFeature.FRAMEGEN);
+			BaelDlss.freeResources(DLSSFeature.FRAMEGEN);
 		return true;
 	}
 
 	function refreshDLSSGState() : Bool {
-		if( !slReady || !framegenReady || LimenDlss.dlssgGetState(dlssgStateInfo) != 0 )
+		if( !slReady || !framegenReady || BaelDlss.dlssgGetState(dlssgStateInfo) != 0 )
 			return false;
 		var s = dlssgSettings;
 		s.status = dlssgStateInfo.status;
@@ -563,7 +563,7 @@ class DX12DlssBackend extends UpscalingBackend {
 		var buf = new StringBuf();
 		if( reflexState == null )
 			reflexState = new ReflexStateInfo();
-		LimenDlss.reflexGetState(reflexState);
+		BaelDlss.reflexGetState(reflexState);
 		buf.add('mode=$reflexMode ');
 		buf.add('lowLatencyAvailable=${reflexState.lowLatencyAvailable} ');
 		buf.add('latencyReportAvailable=${reflexState.latencyReportAvailable} ');
@@ -572,9 +572,9 @@ class DX12DlssBackend extends UpscalingBackend {
 		if( reflexState.lowLatencyAvailable == 0 ) buf.add("Low latency is not available.\n");
 		if( reflexState.latencyReportAvailable == 0 ) buf.add("Latency report are not available.\n");
 		var reports = [];
-		for( i in 0...LimenDlss.REFLEX_FRAME_REPORT_COUNT ) {
+		for( i in 0...BaelDlss.REFLEX_FRAME_REPORT_COUNT ) {
 			var r = new ReflexFrameReport();
-			if( LimenDlss.reflexGetFrameReport(i, r) == 0 && r.frameID > 0 )
+			if( BaelDlss.reflexGetFrameReport(i, r) == 0 && r.frameID > 0 )
 				reports.push(r);
 		}
 		if( reports.length == 0 ) {

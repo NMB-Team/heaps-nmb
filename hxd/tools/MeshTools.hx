@@ -4,7 +4,7 @@ typedef ConvexHullData = { vertices : Array<Float>, indexes : Array<Int> };
 
 /**
 	The mesh processing of the FBX to HMD conversion : tangents, optimization and LODs, convex hulls.
-	With the natives of HashLink in HL, the meshTools executable elsewhere (tools/meshTools, in the PATH).
+	With the natives of MintaVM in HL, the meshTools executable elsewhere (tools/meshTools, in the PATH).
 	A platform that has these natives otherwise (a Node addon in Electron) replaces these functions.
 **/
 class MeshTools {

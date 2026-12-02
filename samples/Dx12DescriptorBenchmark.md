@@ -1,8 +1,8 @@
 # D3D12 descriptor benchmark
 
 Compile `samples/Dx12DescriptorBenchmark.hx` with `gfx_dx12`, `default_gfx_dx12`,
-`dx12_descriptor_profile`, `limen`, `heaps` and `hl_ver=1.16.0`. Run:
-`hl descriptors.hl result.json [--debug]`. Matching native modules are required.
+`dx12_descriptor_profile`, `bael`, `nipa` and `hl_ver=1.16.0`. Run:
+`minta descriptors.hl result.json [--debug]`. Matching native modules are required.
 
 The workload draws/retire 64 textures per frame for 120 frames, then idles for 60.
 Sampler slots remain owned by the shared cache, preventing duplicate frees.
@@ -11,7 +11,7 @@ Profiling compiles out without dx12_descriptor_profile.
 
 ## Recorded results
 
-Windows HashLink/Limen, single-run observations with timer overhead. Bindless
+Windows MintaVM/Bael, single-run observations with timer overhead. Bindless
 handle allocation is exercised, but shader-side bindless indexing is not validated.
 
 | Metric | Before | After |

@@ -79,7 +79,7 @@ enum abstract RenderDocInputButton(Int) {
 	var Key_Max;
 }
 
-@:hlNative("?heaps", "rdoc_")
+@:hlNative("?nipa", "rdoc_")
 class RenderDocNative {
 	static function init() : Bool {
 		return false;

@@ -1,17 +1,17 @@
 package h3d.impl.driver.dx12.memory;
 
-#if (limen && gfx_dx12)
-import limen.d3d12.internal.D3D12Bindings as Dx12;
-import limen.d3d12.resource.Resources.Dx12ResourceDimension;
-import limen.d3d12.resource.Resources.GpuResource;
-import limen.d3d12.resource.Resources.HeapFlag;
-import limen.d3d12.resource.Resources.HeapFlag.CREATE_NOT_ZEROED;
-import limen.d3d12.resource.Resources.HeapProperties;
-import limen.d3d12.resource.Resources.HeapType;
-import limen.d3d12.resource.Resources.ResourceDesc;
-import limen.d3d12.resource.Resources.ResourceFlag;
-import limen.d3d12.resource.Resources.ResourceState;
-import limen.d3d12.resource.Resources.TextureLayout;
+#if (bael && gfx_dx12)
+import bael.d3d12.internal.D3D12Bindings as Dx12;
+import bael.d3d12.resource.Resources.Dx12ResourceDimension;
+import bael.d3d12.resource.Resources.GpuResource;
+import bael.d3d12.resource.Resources.HeapFlag;
+import bael.d3d12.resource.Resources.HeapFlag.CREATE_NOT_ZEROED;
+import bael.d3d12.resource.Resources.HeapProperties;
+import bael.d3d12.resource.Resources.HeapType;
+import bael.d3d12.resource.Resources.ResourceDesc;
+import bael.d3d12.resource.Resources.ResourceFlag;
+import bael.d3d12.resource.Resources.ResourceState;
+import bael.d3d12.resource.Resources.TextureLayout;
 
 import h3d.impl.allocator.MemoryPage;
 import h3d.impl.allocator.MemoryType;

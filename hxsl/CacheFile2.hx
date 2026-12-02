@@ -30,7 +30,7 @@ class CacheFile2Loader {
 	var slistsBatch : Array<ShaderList> = [];
 	var slistsCompute : Array<ShaderList> = [];
 	var rtMap : Map<String, { rt : RuntimeShader, sl : hxsl.ShaderList }> = [];
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	var workThread : sys.thread.Thread;
 	var event : haxe.MainLoop.MainEvent = null;
 	var rtMapReady : Bool = false;
@@ -84,7 +84,7 @@ class CacheFile2Loader {
 			}
 		}
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		workThread = sys.thread.Thread.create(function() {
 			try {
 				threadLoop();
@@ -134,7 +134,7 @@ class CacheFile2Loader {
 		for( sl in slistsCompute )
 			link(sl, Compute);
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		rtMapReady = true;
 		while( !bcListsReady ) {
 			Sys.sleep(0.1);
@@ -147,12 +147,12 @@ class CacheFile2Loader {
 		for( sl in slistsBatch )
 			link(sl, Batch);
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		linkDone = true;
 		#end
 	}
 
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	function update() {
 		if( !rtMapReady )
 			return;
@@ -293,7 +293,7 @@ class CacheFile2 extends Cache {
 	var isLoading : Bool = false;
 	var isDirty(default, set) : Bool = false;
 	var compiledWhileLoading : Bool = false;
-	#if !heaps_mt_hxsl_cache
+	#if !nipa_mt_hxsl_cache
 	var preloading : Bool = false;
 	#end
 	var runtimesDefault : Array<RuntimeShader> = [];
@@ -301,7 +301,7 @@ class CacheFile2 extends Cache {
 	var runtimesCompute : Array<RuntimeShader> = [];
 	var linkers : Array<{ name : String, vars : Array<hxsl.Output> }> = [];
 	var batchers : Array<{ name : String, rt : RuntimeShader, params : hxsl.Cache.BatchInstanceParams }> = [];
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	var rtMutex : sys.thread.Mutex;
 	#end
 
@@ -310,7 +310,7 @@ class CacheFile2 extends Cache {
 		this.file = file;
 		this.outFile = outFile != null ? outFile : file;
 		this.allowSave = allowSave;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		rtMutex = new sys.thread.Mutex();
 		#end
 		#if !shader_debug_dump
@@ -346,7 +346,7 @@ class CacheFile2 extends Cache {
 		if( !isLoading ) {
 			log("Compiled runtime shader (" + mode.getName() + "): " + rt.spec.signature + ":" + [for( inst in rt.spec.instances ) @:privateAccess inst.shader.data.name +'@${inst.bits}'].join(":"));
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		var acquired = false;
 		if( isLoading ) {
 			rtMutex.acquire();
@@ -365,7 +365,7 @@ class CacheFile2 extends Cache {
 		case Compute: runtimesCompute.push(rt);
 		}
 		isDirty = true;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		if( acquired )
 			rtMutex.release();
 		#end

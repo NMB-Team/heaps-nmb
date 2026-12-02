@@ -45,7 +45,7 @@ class MeshOptimizer {
 		return { vertexCount : vertexCount, indexCount : indexCount };
 	}
 
-	@:hlNative("?heaps", "optimize_mesh")
+	@:hlNative("?nipa", "optimize_mesh")
 	static function optimizeMesh(vertices:hl.Bytes, vertexCount:Int, vertexSize:Int, indices:hl.Bytes, indexCount:hl.Ref<Int>, targetIndexCount:Int, targetError:Single) : Int {
 		return 0;
 	}
@@ -59,7 +59,7 @@ class MeshOptimizer {
 	remapOut must contain enough space for the resulting remap table (vertexCount elements)
 	indices can be null if the input is unindexed
 	**/
-	@:hlNative("?heaps", "generate_vertex_remap")
+	@:hlNative("?nipa", "generate_vertex_remap")
 	public static function generateVertexRemap(remapOut:hl.Bytes, indices:hl.Bytes, indexCount:Int, vertices:hl.Bytes, vertexCount:Int, vertexSize:Int) : Int {
 		return 0;
 	}
@@ -70,7 +70,7 @@ class MeshOptimizer {
 	indicesOut must contain enough space for the resulting index buffer (indexCount elements)
 	indicesIn can be null if the input is unindexed
 	**/
-	@:hlNative("?heaps", "remap_index_buffer")
+	@:hlNative("?nipa", "remap_index_buffer")
 	public static function remapIndexBuffer(indicesOut:hl.Bytes, indicesIn:hl.Bytes, indexCount:Int, remap:hl.Bytes) {}
 
 	/**
@@ -79,7 +79,7 @@ class MeshOptimizer {
 	vertexOut must contain enough space for the resulting vertex buffer (vertexCount elements, returned by generateVertexRemap)
 	vertexCount should be the initial vertex count and not the value returned by generateVertexRemap
 	**/
-	@:hlNative("?heaps", "remap_vertex_buffer")
+	@:hlNative("?nipa", "remap_vertex_buffer")
 	public static function remapVertexBuffer(verticesOut:hl.Bytes, verticesIn:hl.Bytes, vertexCount:Int, vertexSize:Int, remap:hl.Bytes) {}
 
 	/**
@@ -97,7 +97,7 @@ class MeshOptimizer {
 	options must be a bitmask composed of meshopt_SimplifyX options; 0 is a safe default
 	resultErrorOut can be null; when it's not null, it will contain the resulting (relative) error after simplification
 	**/
-	@:hlNative("?heaps", "simplify")
+	@:hlNative("?nipa", "simplify")
 	public static function simplify(indicesOut:hl.Bytes, indicesIn:hl.Bytes, indexCount:Int, vertices:hl.Bytes, vertexCount:Int, vertexSize:Int, targetIndexCount:Int, targetError:Single, options:Int, resultErrorOut:hl.Bytes) : Int {
 		return 0;
 	}
@@ -124,7 +124,7 @@ class MeshOptimizer {
 	* options must be a bitmask composed of meshopt_SimplifyX options; 0 is a safe default
 	* resultErrorOut can be null; when it's not null, it will contain the resulting (relative/absolute) error after simplification
 	*/
-	@:hlNative("?heaps", "simplifyWithUpdate")
+	@:hlNative("?nipa", "simplifyWithUpdate")
 	public static function simplifyWithUpdate(indicesOut:hl.Bytes, indexCount : Int, vertexPos:hl.Bytes, vertexCount:Int, vertexStride:Int,
 		vertexAttributes:hl.Bytes, attributeStride:Int, attributeWeights:hl.Bytes, attributeCount:Int,
 		vertexLock:hl.Bytes, targetIndexCount:Int, targetError:Single, options:Int, resultErrorOut:hl.Bytes) : Int {
@@ -139,7 +139,7 @@ class MeshOptimizer {
 
 	indicesOut must contain enough space for the resulting index buffer (indexCount elements)
 	**/
-	@:hlNative("?heaps", "optimize_vertex_cache")
+	@:hlNative("?nipa", "optimize_vertex_cache")
 	public static function optimizeVertexCache(indicesOut:hl.Bytes, indicesIn:hl.Bytes, indexCount:Int, vertexCount:Int) {}
 
 	/**
@@ -152,7 +152,7 @@ class MeshOptimizer {
 	vertices should have float3 position in the first 12 bytes of each vertex
 	threshold indicates how much the overdraw optimizer can degrade vertex cache efficiency (1.05 = up to 5%) to reduce overdraw more efficiently
 	**/
-	@:hlNative("?heaps", "optimize_overdraw")
+	@:hlNative("?nipa", "optimize_overdraw")
 	public static function optimizeOverdraw(indicesOut:hl.Bytes, indicesIn:hl.Bytes, indexCount:Int, vertices:hl.Bytes, vertexCount:Int, vertexSize:Int, threshold:Single) {}
 
 	/**
@@ -163,7 +163,7 @@ class MeshOptimizer {
 	verticesOut must contain enough space for the resulting vertex buffer (vertexCount elements)
 	indices is used both as an input and as an output index buffer
 	**/
-	@:hlNative("?heaps", "optimize_vertex_fetch")
+	@:hlNative("?nipa", "optimize_vertex_fetch")
 	public static function optimizeVertexFetch(verticesOut:hl.Bytes, indices:hl.Bytes, indexCount:Int, verticesIn:hl.Bytes, vertexCount:Int, vertexSize:Int) : Int {
 		return 0;
 	}
@@ -182,7 +182,7 @@ class MeshOptimizer {
 	* vertexNormals should have unit float3 normal in the first 12 bytes of each vertex
 	* vertexUVs should have float2 texture coordinate in the first 8 bytes of each vertex
 	*/
-	@:hlNative("?heaps", "generate_tangents")
+	@:hlNative("?nipa", "generate_tangents")
 	public static function generateTangents(tangentsOut:hl.Bytes, indices:hl.Bytes, indexCount:Int, vertexPos:hl.Bytes, vertexCount:Int, posStride:Int, vertexNormals:hl.Bytes, normalStride:Int, vertexUVs:hl.Bytes, uvStride:Int, options:Int) {}
 	#end
 }

@@ -1,9 +1,9 @@
 package hxd;
 
-#if limen
-typedef PresentMode = limen.PresentMode;
+#if bael
+typedef PresentMode = bael.PresentMode;
 #else
-// litteraly from Limen
+// litteraly from Bael
 enum abstract PresentMode(Int) from Int to Int {
 	/**
 		Presents frames immediately without waiting for vertical synchronization.

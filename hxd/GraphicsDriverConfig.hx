@@ -1,7 +1,7 @@
 package hxd;
 
-#if limen
-import limen.GraphicsDriver as LimenGraphicsDriver;
+#if bael
+import bael.GraphicsDriver as BaelGraphicsDriver;
 #end
 
 final class GraphicsDriverConfig {
@@ -50,9 +50,9 @@ final class GraphicsDriverConfig {
 		#end
 	}
 
-	#if limen
+	#if bael
 	@:noCompletion
-	public static function getLimenPreferred():LimenGraphicsDriver {
+	public static function getBaelPreferred():BaelGraphicsDriver {
 		return switch (getCurrentOrDefault()) {
 			case OpenGL | Auto: OpenGL;
 			case Vulkan: Vulkan;
@@ -62,7 +62,7 @@ final class GraphicsDriverConfig {
 	}
 
 	@:noCompletion
-	public static function getLimenSupported():Array<LimenGraphicsDriver> {
+	public static function getBaelSupported():Array<BaelGraphicsDriver> {
 		final supported = [];
 		#if (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))
 		supported.push(OpenGL);
@@ -80,7 +80,7 @@ final class GraphicsDriverConfig {
 	}
 
 	@:noCompletion
-	public static function setFromLimen(driver:LimenGraphicsDriver):Void {
+	public static function setFromBael(driver:BaelGraphicsDriver):Void {
 		current = switch (driver) {
 			case OpenGL: OpenGL;
 			case Vulkan: Vulkan;

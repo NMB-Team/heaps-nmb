@@ -140,7 +140,7 @@ class Driver {
 	public function draw( ibuf : Buffer, startIndex : Int, ntriangles : Int ) {
 	}
 
-	#if (hl && limen)
+	#if (hl && bael)
 	@:allow(h3d.Engine)
 	function drawIndexedBatch(ibuf:Buffer, ranges:hl.NativeArray<Int>, count:Int) {
 		for( i in 0...count ) {

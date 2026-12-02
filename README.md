@@ -1,18 +1,17 @@
 <div align=center>
 
-[![Heaps.io logo](https://raw.githubusercontent.com/HeapsIO/heaps.io/master/assets/logo/logo-heaps-color.png)](http://heaps.io)
+# Nipa
 
-# Heaps NMB
-_High Performance Game Framework_
+_High Performance Game Engine on Haxe_
 
-[![Build Status](https://github.com/NMB-Team/hashlink-nmb/workflows/Build/badge.svg "GitHub Actions")](https://github.com/NMB-Team/heaps-nmb/actions?query=workflow%3ACI)
+[![Build Status](https://github.com/NMB-Team/Nipa/actions/workflows/main.yml/badge.svg "GitHub Actions")](https://github.com/NMB-Team/Nipa/actions?query=workflow%3ACI)
 [![](https://img.shields.io/discord/162395145352904705.svg?logo=discord)](https://discordapp.com/invite/sWCGm33)
 
 </div>
 
-**Heaps** is a cross platform graphics engine designed for high performance games. It's designed to leverage modern GPUs that are commonly available on desktop, mobile and consoles.
+**Nipa** is a cross platform graphics engine designed for high performance games. It's designed to leverage modern GPUs that are commonly available on desktop, mobile and consoles.
 
-Heaps is currently working on:
+Nipa is currently working on:
 - HTML5 (requires WebGL)
 - Mobile (iOS, tvOS and Android)
 - Desktop with OpenGL/Vulkan (Win/Linux/OSX) or Direct3D 11/12 (Windows only)
@@ -32,17 +31,17 @@ In order to compile the samples, go to the `samples` directory and run `haxe gen
 
 To compile:
 - For JS/WebGL: run `haxe [sample]_js.hxml`, then open `index.html` to run
-- For [HashLink](https://github.com/NMB-Team/hashlink-nmb), compile the generated
+- For [MintaVM](https://github.com/NMB-Team/minta), compile the generated
   `[sample]_hl.hxml` (OpenGL), `[sample]_hlvulkan.hxml`, `[sample]_hldx11.hxml`,
-  or `[sample]_hldx12.hxml`, then run the resulting `.hl` file with `hl`.
+  or `[sample]_hldx12.hxml`, then run the resulting `.hl` file with `minta`.
 - For Consoles, contact us: nicolas@haxe.org
 
-HashLink graphics backends
+MintaVM graphics backends
 --------------------------
 
-HashLink-NMB builds use the current [Limen](https://github.com/NMB-Team/Limen)
-API, including `limen.Window` and backend packages such as `limen.vulkan`.
-Register a local checkout with `haxelib dev limen /path/to/Limen` and build
+MintaVM builds use the current [Bael](https://github.com/NMB-Team/Bael)
+API, including `bael.Window` and backend packages such as `bael.vulkan`.
+Register a local checkout with `haxelib dev bael /path/to/Bael` and build
 against the native binaries from the same revision.
 
 Enable the graphics backends that should be compiled into the build with these defines:
@@ -54,10 +53,10 @@ Enable the graphics backends that should be compiled into the build with these d
 -D gfx_opengl
 ```
 
-Only compiled backends can be selected at runtime. A full Windows Limen build can include all of them:
+Only compiled backends can be selected at runtime. A full Windows Bael build can include all of them:
 
 ```hxml
--lib limen
+-lib bael
 -D hl-ver=1.15.0
 -D gfx_dx11
 -D gfx_dx12
@@ -97,7 +96,7 @@ The `-D dx12` JavaScript target uses the Origin DX12 host API through
 `h3d.impl.driver.dx12.js.JSDriver`. It requires the host's `dx.*` bindings and
 JavaScript implementations of `hl.*`; it does not run in a standard browser.
 Supply those bindings on the compiler classpath. Regular JavaScript builds
-continue to use WebGL, and native builds use Limen's selected graphics driver.
+continue to use WebGL, and native builds use Bael's selected graphics driver.
 
 ### Explicit render graphs
 

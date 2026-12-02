@@ -1,6 +1,6 @@
 package h3d.impl.driver.vulkan;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import h3d.impl.driver.Driver;
 import h3d.impl.driver.Feature;
 import h3d.impl.driver.GPUBuffer;
@@ -61,59 +61,59 @@ import h3d.impl.driver.vulkan.shader.VulkanShaderCompilerService;
 import h3d.impl.driver.vulkan.shader.VulkanShaderCompilerService.VulkanCompiledProgramData;
 import h3d.impl.driver.vulkan.shader.VulkanShaderStageData;
 import h3d.impl.driver.vulkan.swapchain.VulkanSwapchainImage;
-import limen.vulkan.Types.ArrayStruct;
-import limen.vulkan.command.Commands.VkCommandBuffer;
-import limen.vulkan.command.Commands.VkCommandBufferAllocateInfo;
-import limen.vulkan.command.Commands.VkCommandBufferBeginInfo;
-import limen.vulkan.command.Commands.VkCommandPool;
-import limen.vulkan.command.Commands.VkCommandPoolCreateInfo;
-import limen.vulkan.command.Commands.VkDynamicRenderingClearInfo;
-import limen.vulkan.command.Commands.VkIndexType;
-import limen.vulkan.command.Commands.VkFilter;
-import limen.vulkan.command.Commands.VkImageBlitRegion;
-import limen.vulkan.command.Commands.VkPipelineStage2;
-import limen.vulkan.command.Commands.VkFenceCreateInfo;
-import limen.vulkan.command.Commands.VkSemaphore;
-import limen.vulkan.command.Commands.VkSemaphoreCreateInfo;
-import limen.vulkan.internal.VulkanBindings;
-import limen.vulkan.descriptor.Descriptors.VkWriteDescriptorSet;
-import limen.vulkan.descriptor.Descriptors.VkDescriptorImageInfo;
-import limen.vulkan.descriptor.Descriptors.VkDescriptorBufferInfo;
-import limen.vulkan.descriptor.Descriptors.VkDescriptorSet;
-import limen.vulkan.descriptor.Descriptors.VkDescriptorType;
-import limen.vulkan.device.DeviceLimits.VkPhysicalDeviceLimits;
-import limen.vulkan.device.Capabilities;
-import limen.vulkan.format.Formats.VkFormat;
-import limen.vulkan.format.Formats.VkFormatFeature;
-import limen.vulkan.format.Formats.VkFormatProperties;
-import limen.vulkan.internal.VulkanBindings as Vulkan;
-import limen.vulkan.Context;
-import limen.vulkan.Context.VkSwapchainInfo;
-import limen.vulkan.memory.Memory.VkBufferUsageFlag;
-import limen.vulkan.memory.Memory.VkAccess2;
-import limen.vulkan.memory.Memory.VkImageAspectFlag;
-import limen.vulkan.memory.Memory.VkImageCreateInfo;
-import limen.vulkan.memory.Memory.VkImageLayout;
-import limen.vulkan.memory.Memory.VkImageView;
-import limen.vulkan.memory.Memory.VkImageViewCreateInfo;
-import limen.vulkan.memory.Memory.VkImageViewType;
-import limen.vulkan.memory.Memory.VkMemoryHeapBudgetInfo;
-import limen.vulkan.memory.Memory.VkMemoryPropertyFlag;
-import limen.vulkan.pipeline.Pipeline.VkBlendFactor;
-import limen.vulkan.pipeline.Pipeline.VkBlendOp;
-import limen.vulkan.pipeline.Pipeline.VkCompareOp;
-import limen.vulkan.pipeline.Pipeline.VkCullModeFlags;
-import limen.vulkan.pipeline.Pipeline.VkFrontFace;
-import limen.vulkan.pipeline.Pipeline.VkGraphicsPipeline;
-import limen.vulkan.pipeline.Pipeline.VkPrimitiveTopology;
-import limen.vulkan.pipeline.Pipeline.VkStencilOp;
-import limen.vulkan.pipeline.Pipeline.VkPipelineShaderStage;
-import limen.vulkan.query.Queries.VkQueryControlFlag;
-import limen.vulkan.Vulkan as VulkanRuntime;
-import limen.vulkan.shader.ShaderModule;
-import limen.vulkan.shader.ShaderModule.VkShaderStageFlag;
-import limen.vulkan.sampler.Samplers.VkSampler;
-import limen.vulkan.Surface;
+import bael.vulkan.Types.ArrayStruct;
+import bael.vulkan.command.Commands.VkCommandBuffer;
+import bael.vulkan.command.Commands.VkCommandBufferAllocateInfo;
+import bael.vulkan.command.Commands.VkCommandBufferBeginInfo;
+import bael.vulkan.command.Commands.VkCommandPool;
+import bael.vulkan.command.Commands.VkCommandPoolCreateInfo;
+import bael.vulkan.command.Commands.VkDynamicRenderingClearInfo;
+import bael.vulkan.command.Commands.VkIndexType;
+import bael.vulkan.command.Commands.VkFilter;
+import bael.vulkan.command.Commands.VkImageBlitRegion;
+import bael.vulkan.command.Commands.VkPipelineStage2;
+import bael.vulkan.command.Commands.VkFenceCreateInfo;
+import bael.vulkan.command.Commands.VkSemaphore;
+import bael.vulkan.command.Commands.VkSemaphoreCreateInfo;
+import bael.vulkan.internal.VulkanBindings;
+import bael.vulkan.descriptor.Descriptors.VkWriteDescriptorSet;
+import bael.vulkan.descriptor.Descriptors.VkDescriptorImageInfo;
+import bael.vulkan.descriptor.Descriptors.VkDescriptorBufferInfo;
+import bael.vulkan.descriptor.Descriptors.VkDescriptorSet;
+import bael.vulkan.descriptor.Descriptors.VkDescriptorType;
+import bael.vulkan.device.DeviceLimits.VkPhysicalDeviceLimits;
+import bael.vulkan.device.Capabilities;
+import bael.vulkan.format.Formats.VkFormat;
+import bael.vulkan.format.Formats.VkFormatFeature;
+import bael.vulkan.format.Formats.VkFormatProperties;
+import bael.vulkan.internal.VulkanBindings as Vulkan;
+import bael.vulkan.Context;
+import bael.vulkan.Context.VkSwapchainInfo;
+import bael.vulkan.memory.Memory.VkBufferUsageFlag;
+import bael.vulkan.memory.Memory.VkAccess2;
+import bael.vulkan.memory.Memory.VkImageAspectFlag;
+import bael.vulkan.memory.Memory.VkImageCreateInfo;
+import bael.vulkan.memory.Memory.VkImageLayout;
+import bael.vulkan.memory.Memory.VkImageView;
+import bael.vulkan.memory.Memory.VkImageViewCreateInfo;
+import bael.vulkan.memory.Memory.VkImageViewType;
+import bael.vulkan.memory.Memory.VkMemoryHeapBudgetInfo;
+import bael.vulkan.memory.Memory.VkMemoryPropertyFlag;
+import bael.vulkan.pipeline.Pipeline.VkBlendFactor;
+import bael.vulkan.pipeline.Pipeline.VkBlendOp;
+import bael.vulkan.pipeline.Pipeline.VkCompareOp;
+import bael.vulkan.pipeline.Pipeline.VkCullModeFlags;
+import bael.vulkan.pipeline.Pipeline.VkFrontFace;
+import bael.vulkan.pipeline.Pipeline.VkGraphicsPipeline;
+import bael.vulkan.pipeline.Pipeline.VkPrimitiveTopology;
+import bael.vulkan.pipeline.Pipeline.VkStencilOp;
+import bael.vulkan.pipeline.Pipeline.VkPipelineShaderStage;
+import bael.vulkan.query.Queries.VkQueryControlFlag;
+import bael.vulkan.Vulkan as VulkanRuntime;
+import bael.vulkan.shader.ShaderModule;
+import bael.vulkan.shader.ShaderModule.VkShaderStageFlag;
+import bael.vulkan.sampler.Samplers.VkSampler;
+import bael.vulkan.Surface;
 
 import hxd.Math;
 
@@ -243,7 +243,7 @@ class VulkanDriver extends Driver {
 	var commandPool : VkCommandPool;
 	var savedPointers : Array<Dynamic> = [];
 	var colorViewScratch = new hl.NativeArray<VkImageView>(0);
-	var vertexBufferScratch = new hl.NativeArray<limen.vulkan.memory.Memory.VkBuffer>(0);
+	var vertexBufferScratch = new hl.NativeArray<bael.vulkan.memory.Memory.VkBuffer>(0);
 	var vertexOffsetScratch = new hl.NativeArray<hl.I64>(0);
 	var descriptorWriteScratch = new hl.NativeArray<VkWriteDescriptorSet>(0);
 	final descriptorImageScratch:Array<VkDescriptorImageInfo> = [];
@@ -376,7 +376,7 @@ class VulkanDriver extends Driver {
 	public function new() {
 		suspendForQueryGrowth = suspendRendering;
 		var win = hxd.Window.getInstance();
-		final requirements = new limen.vulkan.VulkanRequirements();
+		final requirements = new bael.vulkan.VulkanRequirements();
 		#if renderdoc
 		requirements.renderdoc = true;
 		#end
@@ -1102,7 +1102,7 @@ class VulkanDriver extends Driver {
 		command.imageBarrier2(swapchain.img, color.aspect, 0, 1, 0, 1, oldLayout, TRANSFER_SRC_OPTIMAL,
 			VkPipelineStage2.COLOR_ATTACHMENT_OUTPUT, VkAccess2.COLOR_ATTACHMENT_WRITE, VkPipelineStage2.COPY, VkAccess2.TRANSFER_READ);
 		swapchain.colorLayout = TRANSFER_SRC_OPTIMAL;
-		final nativeFormat = VulkanTextureFormat.heapsFormat(outImageFormat);
+		final nativeFormat = VulkanTextureFormat.nipaFormat(outImageFormat);
 		final raw = hxd.Pixels.alloc(currentTargetSet.width, currentTargetSet.height, nativeFormat);
 		captureImageSynchronous(swapchain.img, null, color.aspect, 0, 0, 0, 0, raw.width, raw.height, outImageFormat, nativeFormat,
 			1, 1, 4, raw, oldLayout);
@@ -1111,9 +1111,9 @@ class VulkanDriver extends Driver {
 		raw.dispose();
 	}
 
-	function captureImageSynchronous(source:limen.vulkan.memory.Memory.VkImage, resource:VulkanTexture,
+	function captureImageSynchronous(source:bael.vulkan.memory.Memory.VkImage, resource:VulkanTexture,
 		aspect:haxe.EnumFlags<VkImageAspectFlag>, mipLevel:Int, layer:Int, x:Int, y:Int, width:Int, height:Int,
-		vulkanFormat:VkFormat, heapsFormat:hxd.PixelFormat, blockWidth:Int, blockHeight:Int, bytesPerBlock:Int, pixels:hxd.Pixels,
+		vulkanFormat:VkFormat, nipaFormat:hxd.PixelFormat, blockWidth:Int, blockHeight:Int, bytesPerBlock:Int, pixels:hxd.Pixels,
 		rawRestoreLayout:VkImageLayout = UNDEFINED) {
 		if (activeQueryIntervals != 0)
 			throw "Cannot synchronously capture Vulkan pixels while a query interval is active";
@@ -1136,7 +1136,7 @@ class VulkanDriver extends Driver {
 		final rowStride = Std.int((width + blockWidth - 1) / blockWidth) * bytesPerBlock;
 		final submittedFrame = currentFrameIndex;
 		final request = new VulkanImageReadbackRequest(source, resource, aspect, mipLevel, layer, x, y, width, height,
-			vulkanFormat, heapsFormat, blockWidth, blockHeight, bytesPerBlock, @:privateAccess pixels.bytes.b, pixels.offset,
+			vulkanFormat, nipaFormat, blockWidth, blockHeight, bytesPerBlock, @:privateAccess pixels.bytes.b, pixels.offset,
 			rowStride, currentSubmissionSerial, null);
 		readbackManager.requestImage(command, submittedFrame, request);
 		if (resource != null)
@@ -1947,7 +1947,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 		};
 
 		var bound = transient
-			? limen.vulkan.memory.VmaMemoryAllocator.bind_transient_image(@:privateAccess allocation.handle, img) == 0
+			? bael.vulkan.memory.VmaMemoryAllocator.bind_transient_image(@:privateAccess allocation.handle, img) == 0
 			: ctx.bindImageMemory64(img, allocation.memory, (allocation.offset : hl.I64));
 		if (!bound && transient) {
 			allocation.dispose();
@@ -1985,7 +1985,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 		final viewName = '$debugName-view';
 		ctx.setImageViewName(view, @:privateAccess viewName.toUtf8());
 
-		var aspect = new haxe.EnumFlags<limen.vulkan.memory.Memory.VkImageAspectFlag>();
+		var aspect = new haxe.EnumFlags<bael.vulkan.memory.Memory.VkImageAspectFlag>();
 		if( isDepth ) {
 			aspect.set(DEPTH);
 			if( t.hasStencil() )
@@ -2457,7 +2457,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 			currentVertexBuffers[0] = vbuf;
 			return;
 		}
-		if( vertexBufferScratch.length < bindingCount ) vertexBufferScratch = new hl.NativeArray<limen.vulkan.memory.Memory.VkBuffer>(bindingCount);
+		if( vertexBufferScratch.length < bindingCount ) vertexBufferScratch = new hl.NativeArray<bael.vulkan.memory.Memory.VkBuffer>(bindingCount);
 		if( vertexOffsetScratch.length < bindingCount ) vertexOffsetScratch = new hl.NativeArray<hl.I64>(bindingCount);
 		var changed = false;
 		for( binding in layout.bindings ) {
@@ -2490,7 +2490,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 
 	function resolveVertexFormat(type:VulkanShaderType, precision:hxd.BufferFormat.Precision):VkFormat {
 		if( type.numericType != VulkanNumericType.Float || type.columns != 1 || type.components < 1 || type.components > 4 )
-			throw 'Vulkan vertex input ${type.signature} is not supported by HEAPS-VK-002';
+			throw 'Vulkan vertex input ${type.signature} is not supported by NIPA-VK-002';
 		final format:VkFormat = switch( precision ) {
 		case F32:
 			switch( type.components ) {
@@ -2566,7 +2566,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 
 	override function allocInstanceBuffer(b:InstanceBuffer, bytes:haxe.io.Bytes) {
 		if( InstanceBuffer.ELEMENT_SIZE != VulkanInstanceBuffer.COMMAND_STRIDE )
-			throw 'Heaps/Vulkan indirect-command stride mismatch: ${InstanceBuffer.ELEMENT_SIZE} != ${VulkanInstanceBuffer.COMMAND_STRIDE}';
+			throw 'Nipa/Vulkan indirect-command stride mismatch: ${InstanceBuffer.ELEMENT_SIZE} != ${VulkanInstanceBuffer.COMMAND_STRIDE}';
 		if( b.commandCount <= 0 )
 			throw "Vulkan instance-buffer allocation requires at least one command";
 		final byteSize = b.commandCount * VulkanInstanceBuffer.COMMAND_STRIDE;
@@ -2786,7 +2786,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 		case OneMinusDstColor: VkBlendFactor.ONE_MINUS_DST_COLOR;
 		case SrcAlphaSaturate: VkBlendFactor.SRC_ALPHA_SATURATE;
 		case ConstantColor, ConstantAlpha, OneMinusConstantColor, OneMinusConstantAlpha:
-			throw 'Vulkan does not support the WebGL-only Heaps blend factor $factor';
+			throw 'Vulkan does not support the WebGL-only Nipa blend factor $factor';
 		}
 	}
 
@@ -3398,7 +3398,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 					}
 
 				final buffers = bufferCount == 0 ? null : new hl.NativeArray<VulkanBuffer>(bufferCount);
-				final bufferHandles = bufferCount == 0 ? null : new hl.NativeArray<limen.vulkan.memory.Memory.VkBuffer>(bufferCount);
+				final bufferHandles = bufferCount == 0 ? null : new hl.NativeArray<bael.vulkan.memory.Memory.VkBuffer>(bufferCount);
 				final bufferRanges = bufferCount == 0 ? null : new hl.NativeArray<hl.I64>(bufferCount);
 				final images = imageCount == 0 ? null : new hl.NativeArray<VulkanTexture>(imageCount);
 				final views = imageCount == 0 ? null : new hl.NativeArray<VkImageView>(imageCount);
@@ -4211,7 +4211,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 		final required = viewportWidth * viewportHeight * 4;
 		if( target.length < required )
 			throw 'Vulkan test framebuffer readback requires $required bytes, got ${target.length}';
-		captureRenderBuffer(new hxd.Pixels(viewportWidth, viewportHeight, target, VulkanTextureFormat.heapsFormat(outImageFormat)));
+		captureRenderBuffer(new hxd.Pixels(viewportWidth, viewportHeight, target, VulkanTextureFormat.nipaFormat(outImageFormat)));
 		if( callback != null )
 			callback();
 		return true;

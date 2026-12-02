@@ -25,7 +25,7 @@ class WorldChunk {
 	public var initialized = false;
 	public var lastFrame : Int;
 	public var elements : Array<WorldElement>;
-	#if (hl && limen && heaps_native_world_culling)
+	#if (hl && bael && nipa_native_world_culling)
 	var cullIndex = -1;
 	var cullGeneration = 0;
 	#end
@@ -238,7 +238,7 @@ class World extends Object {
 
 	var chunks : Map<Int,WorldChunk>;
 	var allChunks : Array<WorldChunk>;
-	#if (hl && limen && heaps_native_world_culling)
+	#if (hl && bael && nipa_native_world_culling)
 	var cullBytes : hl.Bytes;
 	var cullCapacity = 0;
 	var cullBoundsDirty = true;
@@ -557,7 +557,7 @@ class World extends Object {
 			if( ix > chunksBounds.xMax ) chunksBounds.xMax = ix;
 			if( iy > chunksBounds.yMax ) chunksBounds.yMax = iy;
 			allChunks.push(c);
-			#if (hl && limen && heaps_native_world_culling)
+			#if (hl && bael && nipa_native_world_culling)
 			c.cullIndex = allChunks.length - 1;
 			c.cullGeneration = cullGeneration;
 			markCullBoundsDirty(c);
@@ -609,7 +609,7 @@ class World extends Object {
 		var b = model.bounds.clone();
 		b.transform(mat);
 		c.bounds.add(b);
-		#if (hl && limen && heaps_native_world_culling)
+		#if (hl && bael && nipa_native_world_culling)
 		markCullBoundsDirty(c);
 		#end
 	}
@@ -651,7 +651,7 @@ class World extends Object {
 		for( c in allChunks )
 			c.dispose();
 		allChunks = [];
-		#if (hl && limen && heaps_native_world_culling)
+		#if (hl && bael && nipa_native_world_culling)
 		cullBytes = null;
 		cullCapacity = 0;
 		cullBoundsDirty = true;
@@ -703,19 +703,19 @@ class World extends Object {
 	override function syncRec(ctx:RenderContext) {
 		super.syncRec(ctx);
 		// don't do in sync() since animations in our world might affect our chunks
-		#if (hl && limen && heaps_native_world_culling)
+		#if (hl && bael && nipa_native_world_culling)
 		var useBatch = !ctx.computingStatic && cullChunks(ctx.camera.frustum);
 		var result = 192 + ((allChunks.length + 7) >> 3) * 384;
 		#end
 		for( c in allChunks ) {
-			var visible = #if (hl && limen && heaps_native_world_culling)
+			var visible = #if (hl && bael && nipa_native_world_culling)
 				useBatch ? cullBytes.getUI8(result++) != 0 :
 			#end
 				ctx.computingStatic || c.bounds.inFrustum(ctx.camera.frustum);
 			c.root.culled = !visible;
 			if( visible ) {
 				c.lastFrame = ctx.frame;
-				#if (hl && limen && heaps_native_world_culling)
+				#if (hl && bael && nipa_native_world_culling)
 				// initialization can change inputs for later chunks
 				if( !c.initialized ) useBatch = false;
 				#end
@@ -724,7 +724,7 @@ class World extends Object {
 		}
 	}
 
-	#if (hl && limen && heaps_native_world_culling)
+	#if (hl && bael && nipa_native_world_culling)
 	function markCullBoundsDirty(chunk : WorldChunk) {
 		if( cullBoundsDirty || chunk.cullGeneration != cullGeneration )
 			return;
@@ -734,7 +734,7 @@ class World extends Object {
 	}
 
 	function cullChunks(frustum : h3d.col.Frustum) : Bool {
-		final workers = limen.internal.NativeJobs.workers;
+		final workers = bael.internal.NativeJobs.workers;
 		final count = allChunks.length;
 		if( workers <= 0 || count < 2048 || count > Std.int((0x7FFFFFFF - 528) / 49) || Type.getClass(this) != World )
 			return false;
@@ -780,7 +780,7 @@ class World extends Object {
 			writePlane(128, frustum.pnear);
 			writePlane(160, frustum.pfar);
 		}
-		return limen.internal.NativeJobs.cullWorldBoxesSoa(cullBytes, size, count, frustum.checkNearFar, workers, 0);
+		return bael.internal.NativeJobs.cullWorldBoxesSoa(cullBytes, size, count, frustum.checkNearFar, workers, 0);
 	}
 	#end
 

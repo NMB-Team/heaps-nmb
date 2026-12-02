@@ -1,7 +1,7 @@
 package hxd;
 
-#if limen
-typedef DisplayMode = limen.window.WindowMode;
+#if bael
+typedef DisplayMode = bael.window.WindowMode;
 #else
 enum DisplayMode {
 	Windowed; 				// 0

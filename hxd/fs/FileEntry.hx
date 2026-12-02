@@ -14,7 +14,7 @@ class FileEntry {
 	public function readBytes( out : haxe.io.Bytes, outPos : Int, pos : Int, len : Int ) : Int { throw "readBytes() not implemented"; }
 
 	/**
-		Same as readBytes, but the read is performed in async mode 
+		Same as readBytes, but the read is performed in async mode
 		onDone is called in the calling thread (through its event loop) with the number of bytes read, unless the request is cancelled.
 		The out bytes must not be accessed until then.
 	**/
@@ -23,7 +23,7 @@ class FileEntry {
 	}
 
 
-	#if heaps_mt_loader
+	#if nipa_mt_loader
 	static var TMP_BYTES(get,set) : haxe.io.Bytes;
 	static var bytesValue = new sys.thread.Tls<haxe.io.Bytes>();
 	static function get_TMP_BYTES() return bytesValue.value;

@@ -397,10 +397,10 @@ class Pixels {
 		case [S3TC(ver),_]:
 			if( (width|height)&3 != 0 ) throw "Texture size should be 4x4 multiple";
 			var out = haxe.io.Bytes.alloc(width * height * 4);
-			#if (limen && heaps_native_jobs)
-			final workers = limen.internal.NativeJobs.workers;
+			#if (bael && nipa_native_jobs)
+			final workers = bael.internal.NativeJobs.workers;
 			final decoded = workers > 0 && width * height >= 1024 * 1024 &&
-				limen.internal.NativeJobs.decodeDxt(this.bytes, this.bytes.length, this.offset, out, out.length, width, height, ver, workers);
+				bael.internal.NativeJobs.decodeDxt(this.bytes, this.bytes.length, this.offset, out, out.length, width, height, ver, workers);
 			#else
 			final decoded = false;
 			#end

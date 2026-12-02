@@ -154,7 +154,7 @@ class Macros {
 			}
 		}
 		inline function prefetch( e : haxe.macro.Expr ) : haxe.macro.Expr {
-			#if heaps_prefetch
+			#if nipa_prefetch
 			var pexpr = Context.parse("untyped $prefetch(ptr, 0)", pos);
 			return macro { var ptr = $e; $pexpr; };
 			#else

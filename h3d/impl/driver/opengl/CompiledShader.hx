@@ -1,12 +1,12 @@
 package h3d.impl.driver.opengl;
 
-#if (js || usegl || (limen && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))))
+#if (js || usegl || (bael && (gfx_opengl || (!gfx_dx11 && !gfx_dx12 && !gfx_vulkan))))
 #if js
 private typedef Uniform = js.html.webgl.UniformLocation;
 private typedef GLShader = js.html.webgl.Shader;
-#elseif limen
-private typedef Uniform = limen.opengl.shader.Shaders.Uniform;
-private typedef GLShader = limen.opengl.shader.Shaders.Shader;
+#elseif bael
+private typedef Uniform = bael.opengl.shader.Shaders.Uniform;
+private typedef GLShader = bael.opengl.shader.Shaders.Shader;
 #elseif usegl
 private typedef Uniform = haxe.GLTypes.Uniform;
 private typedef GLShader = haxe.GLTypes.Shader;

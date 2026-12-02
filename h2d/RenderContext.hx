@@ -714,7 +714,7 @@ class RenderContext extends h3d.impl.RenderContext {
 		beforeDraw();
 		var nverts = Std.int(bufPos / stride);
 
-		#if (limen && gfx_vulkan)
+		#if (bael && gfx_vulkan)
 		final vulkan = Std.downcast(engine.driver, h3d.impl.driver.vulkan.VulkanDriver);
 		if( vulkan != null )
 			vulkan.renderStreamedQuads(engine, buffer, nverts);

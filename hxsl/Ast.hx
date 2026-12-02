@@ -199,7 +199,7 @@ class TVar {
 	@:optional var parent : TVar;
 	@:optional var qualifiers : Null<Array<VarQualifier>>;
 
-	#if heaps_compact_mem
+	#if nipa_compact_mem
 	/**
 		Clone but keep the same id, useful when v is inside a read-only memory.
 	**/
@@ -389,7 +389,7 @@ typedef ShaderData = {
 class Tools {
 
 	static var UID = 0;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	static var uidMutex = new sys.thread.Mutex();
 	#end
 
@@ -403,11 +403,11 @@ class Tools {
 		#if macro
 		return --UID;
 		#else
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		uidMutex.acquire();
 		#end
 		var id = ++UID;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		uidMutex.release();
 		#end
 		return id;

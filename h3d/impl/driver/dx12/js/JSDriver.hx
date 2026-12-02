@@ -212,7 +212,7 @@ class CompiledShader {
 	public var isCompute : Bool;
 	public var computePipeline : ComputePipelineState;
 	public var usedPSOConfig : Bool;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	public var pipelineMutex = new sys.thread.Mutex();
 	#end
 	public function new() {
@@ -785,7 +785,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	var compiledShaders : Map<Int,CompiledShader>;
 	var compiler : ShaderCompiler;
 	var currentIndex : Buffer;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	var compileMutex  = new sys.thread.Mutex();
 	var shaderBinaryMutex  = new sys.thread.Mutex();
 	var compilingCount = 0;
@@ -1825,7 +1825,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		if( bytes != null )
 			return bytes;
 		var miss = shaderCache != null ? hxsl.ShaderMiss.report(rt) : null;
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		shaderBinaryMutex.acquire();
 		#end
 		bytes = try {
@@ -1837,12 +1837,12 @@ class JSDriver extends h3d.impl.driver.Driver {
 			}
 			bytes;
 		} catch( e : Dynamic ) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			shaderBinaryMutex.release();
 			#end
 			throw "Failed to compile shader:\n" + (miss != null ? miss + "\n" : "") + sh.code + "\n\n" + e;
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		shaderBinaryMutex.release();
 		#end
 		return bytes;
@@ -2188,7 +2188,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	}
 
 	function compileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		// data is only released once no thread is compiling, as another thread might be compiling the same shader
 		compileMutex.acquire();
 		var sh = compiledShaders.get(shader.id);
@@ -2227,7 +2227,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 			shader.fragment.code ??= src.fragment.code;
 	}
 
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	function endCompile( shader : hxsl.RuntimeShader, compiled : CompiledShader ) {
 		compileMutex.acquire();
 		compilingCount--;
@@ -2245,24 +2245,24 @@ class JSDriver extends h3d.impl.driver.Driver {
 	#end
 
 	function doCompileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.acquire();
 		#end
 		var sh = compiledShaders.get(shader.id);
 		if( sh != null ) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.release();
 			#end
 			return sh;
 		}
 
 		if ( shader.hasBindless() && !useSM6_6 ) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.release();
 			#end
 			throw "Shader using bindless detected, but Shader Model 6.6 is not used: " + (h3d.impl.driver.Driver.requestedFeatures.has(Bindless) ? "SM6_6 unavailable on this device." : "call h3d.impl.driver.Driver.requestFeature(Bindless) before creating the engine.");
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.release();
 		#end
 
@@ -2289,7 +2289,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 			desc.cs.bytecodeLength = cs.length;
 			c.computePipeline = Driver.createComputePipelineState(desc);
 			c.vertexRegisters = res.registers[0];
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.acquire();
 			var prev = compiledShaders.get(shader.id);
 			if( prev != null ) {
@@ -2298,7 +2298,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 			}
 			#end
 			compiledShaders.set(shader.id, c);
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			compileMutex.release();
 			#end
 			return c;
@@ -2358,7 +2358,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 
 		//Driver.createGraphicsPipelineState(p);
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.acquire();
 		var prev = compiledShaders.get(shader.id);
 		if( prev != null ) {
@@ -2375,12 +2375,12 @@ class JSDriver extends h3d.impl.driver.Driver {
 			inputLayout[i].alignedByteOffset = 1; // will trigger error if not set in makePipeline()
 
 		compiledShaders.set(shader.id, c);
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		compileMutex.release();
 		#end
 
 		psoConfigCache?.resolveConfig(c.shader, c.inputCount, function(builder) {
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			c.pipelineMutex.acquire();
 			#end
 			var cache = builder.lookup(c.pipelines, c.inputCount);
@@ -2395,7 +2395,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 					hxd.System.timeoutTick();
 				}
 			}
-			#if heaps_mt_hxsl_cache
+			#if nipa_mt_hxsl_cache
 			c.pipelineMutex.release();
 			#end
 		});
@@ -3621,7 +3621,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		if( !pipelineBuilder.needFlush )
 			return true;
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		currentShader.pipelineMutex.acquire();
 		#end
 		var cache = pipelineBuilder.lookup(currentShader.pipelines, currentShader.inputCount);
@@ -3640,7 +3640,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 				#if !js
 				hasDeviceError = true;
 				#end
-				#if heaps_mt_hxsl_cache
+				#if nipa_mt_hxsl_cache
 				currentShader.pipelineMutex.release();
 				#end
 				return false;
@@ -3648,7 +3648,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 			cache.pipeline = p;
 			psoConfigCache?.addConfig(currentShader.shader, cache);
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		currentShader.pipelineMutex.release();
 		#end
 		if ( currentPipelineState != cache.pipeline ) {
@@ -3661,7 +3661,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	// MARKING
 
 	override function beginEvent( name : String ) {
-		#if heaps_debug_events
+		#if nipa_debug_events
 		frame.commandList.pixBeginEvent(0, @:privateAccess name.bytes);
 		#end
 		#if (hldx >= version("2.0.0"))
@@ -3671,7 +3671,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	}
 
 	override function endEvent() {
-		#if heaps_debug_events
+		#if nipa_debug_events
 		frame.commandList.pixEndEvent();
 		#end
 		#if (hldx >= version("2.0.0"))

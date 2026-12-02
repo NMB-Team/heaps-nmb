@@ -1,13 +1,13 @@
 package h3d.impl.driver.vulkan.shader;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderAbi;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderStage;
-import limen.vulkan.internal.VulkanBindings.ShaderKind;
-import limen.vulkan.shader.ShaderCompiler;
-import limen.vulkan.shader.ShaderCompiler.ShaderCompileRequest;
-import limen.vulkan.shader.ShaderCompiler.ShaderOptimizationMode;
-import limen.vulkan.shader.SpirvReflection;
+import bael.vulkan.internal.VulkanBindings.ShaderKind;
+import bael.vulkan.shader.ShaderCompiler;
+import bael.vulkan.shader.ShaderCompiler.ShaderCompileRequest;
+import bael.vulkan.shader.ShaderCompiler.ShaderOptimizationMode;
+import bael.vulkan.shader.SpirvReflection;
 
 class VulkanCompiledStageSource {
 	public final stage:VulkanShaderStage;
@@ -99,11 +99,11 @@ class VulkanShaderCompilerService {
 		final cacheKey = makeCacheKey(shader, abi, generated);
 		final cached = cache.get(cacheKey);
 		if (cached != null) {
-			hxd.NMBTrace.shaderCacheHit();
+			hxd.MintaTrace.shaderCacheHit();
 			touch(cached);
 			return cached.program;
 		}
-		hxd.NMBTrace.shaderCacheMiss();
+		hxd.MintaTrace.shaderCacheMiss();
 		final miss = hxsl.ShaderMiss.report(shader);
 
 		final stages = [];
@@ -111,13 +111,13 @@ class VulkanShaderCompilerService {
 			saveGeneratedArtifact(stage, cacheKey);
 			final request = new ShaderCompileRequest(stage.source, stage.sourceName, "main", stage.kind, core13 ? Vulkan13 : Vulkan12, core13 ? Spirv16 : Spirv15,
 				optimization, debugInfo, true);
-			final tracing = hxd.NMBTrace.enabled();
-			if (tracing) { hxd.NMBTrace.shaderCompile(); hxd.NMBTrace.begin("heaps.shader", "Shader Compile"); }
+			final tracing = hxd.MintaTrace.enabled();
+			if (tracing) { hxd.MintaTrace.shaderCompile(); hxd.MintaTrace.begin("nipa.shader", "Shader Compile"); }
 			final result = try compiler.compile(request) catch (error:Dynamic) {
-				if (tracing) hxd.NMBTrace.end("heaps.shader");
+				if (tracing) hxd.MintaTrace.end("nipa.shader");
 				throw "Failed to compile Vulkan shader:\n" + (miss != null ? miss + "\n" : "") + stage.source + "\n\n" + error;
 			};
-			if (tracing) hxd.NMBTrace.end("heaps.shader");
+			if (tracing) hxd.MintaTrace.end("nipa.shader");
 			if (!result.succeeded) {
 				saveFailureArtifact(stage, cacheKey);
 				throw 'Vulkan shader compilation failed: program=${shader.signature}, stage=${VulkanShaderAbi.stageName(stage.stage)}, '
@@ -194,11 +194,11 @@ class VulkanShaderCompilerService {
 		return value == null ? 0. : 32. + 2. * (value.length + 1);
 	}
 
-	static function numericBytes(value:limen.vulkan.shader.SpirvReflection.SpirvNumericTraits):Float {
+	static function numericBytes(value:bael.vulkan.shader.SpirvReflection.SpirvNumericTraits):Float {
 		return 128. + 8. * value.arrayDimensions.length;
 	}
 
-	static function blockBytes(value:limen.vulkan.shader.SpirvReflection.SpirvBlockVariable):Float {
+	static function blockBytes(value:bael.vulkan.shader.SpirvReflection.SpirvBlockVariable):Float {
 		var bytes = 160. + stringBytes(value.name) + stringBytes(value.typeName) + numericBytes(value.numeric) + 16. * value.members.length;
 		for (member in value.members)
 			bytes += blockBytes(member);

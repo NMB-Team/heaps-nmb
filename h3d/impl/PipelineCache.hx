@@ -502,7 +502,7 @@ class PipelineConfigCache {
 
 	var magic : String;
 	var isDirty = false;
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	var mutex = new sys.thread.Mutex();
 	#end
 
@@ -576,7 +576,7 @@ class PipelineConfigCache {
 		Calls `create` once per recorded pipeline key of this shader, with a builder holding that key.
 	**/
 	public function resolveConfig( shader : hxsl.RuntimeShader, inputCount : Int, create : PipelineBuilder -> Void ) {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.acquire();
 		var pipelines = configs.get(shader.signature)?.copy();
 		mutex.release();
@@ -596,7 +596,7 @@ class PipelineConfigCache {
 	public function addConfig<T>( shader : hxsl.RuntimeShader, p : CachedPipeline<T> ) {
 		if( p.size > 64 )
 			throw "assert";
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.acquire();
 		addConfigUnsafe(shader, p);
 		mutex.release();
@@ -629,7 +629,7 @@ class PipelineConfigCache {
 
 		var out = new haxe.io.BytesOutput();
 		out.writeString(magic);
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.acquire();
 		#end
 		var signs = [for( s in configs.keys() ) s];
@@ -645,7 +645,7 @@ class PipelineConfigCache {
 				out.write(p);
 			}
 		}
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.release();
 		#end
 

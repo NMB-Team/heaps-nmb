@@ -459,7 +459,7 @@ class Skin extends MultiMaterial {
 	function updateShader() {
 		inline function alloc(count: Int) {
 			#if !(js && dx12)
-			#if limen
+			#if bael
 			if( !hxd.GraphicsDriverConfig.usesDirectX() )
 			#end
 			// GL doesn't support passing smaller buffers than declared

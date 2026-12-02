@@ -1,27 +1,27 @@
 class EventTimestamp extends hxd.App {
 
 	override function init() {
-		#if limen
+		#if bael
 		hxd.Window.getInstance().addEventTarget(onEvent);
 		hxd.Pad.wait(pad -> pad.onPadEvent = onPadEvent);
 		#end
 	}
 
-	#if limen
+	#if bael
 	private function onEvent(event : hxd.Event) {
 		if( event.timestamp == 0 )
 			return;
 		checkTimestamp(event.timestamp);
-		trace('${event.kind}: timestamp=${event.timestamp}, ageNs=${limen.Platform.getTimestamp() - event.timestamp}, repeat=${event.isRepeat}');
+		trace('${event.kind}: timestamp=${event.timestamp}, ageNs=${bael.Platform.getTimestamp() - event.timestamp}, repeat=${event.isRepeat}');
 	}
 
 	private function onPadEvent(event : hxd.Pad.PadEvent) {
 		checkTimestamp(event.timestamp);
-		trace('${event.kind}: timestamp=${event.timestamp}, ageNs=${limen.Platform.getTimestamp() - event.timestamp}');
+		trace('${event.kind}: timestamp=${event.timestamp}, ageNs=${bael.Platform.getTimestamp() - event.timestamp}');
 	}
 
 	private function checkTimestamp(timestamp : haxe.Int64) {
-		if( timestamp > limen.Platform.getTimestamp() )
+		if( timestamp > bael.Platform.getTimestamp() )
 			throw "Native event timestamp is ahead of the SDL clock";
 	}
 	#end

@@ -22,14 +22,14 @@
 * lots of graphics improvements and fixes by @clementlandrin
 * fixes and improvements for DX12 driver which is now production ready
 * cleanup of old deprecated code (flash, haxe3, etc.)
-* compatibility with HashLink 1.14
+* compatibility with MintaVM 1.14
 * ... and many many other improvements
 
 ## 1.10.0 (February 19, 2023)
 
 Graphics:
 
-* added HashLink DirectX12 Driver (requires HL 1.13+)
+* added MintaVM DirectX12 Driver (requires HL 1.13+)
 * support for multimaterial and sub primitive mesh batches
 * more support for DDS files (layers, etc.)
 * added cascade shadows

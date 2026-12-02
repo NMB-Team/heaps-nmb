@@ -143,16 +143,16 @@ class ShaderCache {
 		#end
 	}
 
-	#if heaps_mt_hxsl_cache
+	#if nipa_mt_hxsl_cache
 	var mutex = new sys.thread.Mutex();
 	#end
 	inline function lock() {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.acquire();
 		#end
 	}
 	inline function unlock() {
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		mutex.release();
 		#end
 	}
@@ -163,7 +163,7 @@ class ShaderCache {
 		lock();
 		if( data == null ) load();
 		var bytes = data.get(key);
-		if ( bytes == null ) hxd.NMBTrace.shaderCacheMiss() else hxd.NMBTrace.shaderCacheHit();
+		if ( bytes == null ) hxd.MintaTrace.shaderCacheMiss() else hxd.MintaTrace.shaderCacheHit();
 		unlock();
 		return bytes;
 	}
@@ -188,7 +188,7 @@ class ShaderCache {
 		if( !allowSave )
 			return;
 
-		#if heaps_mt_hxsl_cache
+		#if nipa_mt_hxsl_cache
 		// Do save on main thread only
 		if( sys.thread.Thread.current() != sys.thread.Thread.main() ) {
 			haxe.EventLoop.main.run(() -> scheduleSave(saveToFile));
@@ -216,8 +216,8 @@ class ShaderCache {
 			unlock();
 			return;
 		}
-		var tracing = hxd.NMBTrace.enabled();
-		if( tracing ) hxd.NMBTrace.begin("heaps.shader", "Shader Cache Save");
+		var tracing = hxd.MintaTrace.enabled();
+		if( tracing ) hxd.MintaTrace.begin("nipa.shader", "Shader Cache Save");
 		dirty = false;
 		var out = new haxe.io.BytesOutput();
 		var append = outputFile != file && !rewriteLocal;
@@ -259,7 +259,7 @@ class ShaderCache {
 				canSave = false;
 		};
 		#end
-		if( tracing ) hxd.NMBTrace.end("heaps.shader");
+		if( tracing ) hxd.MintaTrace.end("nipa.shader");
 	}
 
 	function writeCache(keys : Array<String>, out : haxe.io.BytesOutput) {

@@ -382,7 +382,7 @@ class Image extends Resource {
 				if (pixels == null)
 					throw "Failed to decode QOI " + entry.path;
 				#else
-				throw "QOI decoding requires HashLink (" + entry.path + ")";
+				throw "QOI decoding requires MintaVM (" + entry.path + ")";
 				#end
 			case Gif:
 				var bytes = getData();

@@ -32,7 +32,7 @@ class Buffer {
 	var lastFrame : Int;
 
 	@:allow(h3d.impl.driver.Driver) var vbuf : h3d.impl.driver.GPUBuffer;
-	#if (hl && limen)
+	#if (hl && bael)
 	var indexedDrawGeneration:hl.NativeArray<Int>;
 	#end
 	public var vertices(default,null) : Int;

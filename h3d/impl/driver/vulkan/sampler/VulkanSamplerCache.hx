@@ -1,20 +1,20 @@
 package h3d.impl.driver.vulkan.sampler;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import h3d.mat.Texture;
 import h3d.mat.Data.Filter;
 import h3d.mat.Data.MipMap;
 import h3d.mat.Data.Wrap;
-import limen.vulkan.Vulkan as VulkanRuntime;
-import limen.vulkan.device.DeviceLimits.VkPhysicalDeviceLimits;
-import limen.vulkan.Context;
-import limen.vulkan.pipeline.Pipeline.VkCompareOp;
-import limen.vulkan.pipeline.Pipeline.VkFilter;
-import limen.vulkan.sampler.Samplers.VkBorderColor;
-import limen.vulkan.sampler.Samplers.VkSampler;
-import limen.vulkan.sampler.Samplers.VkSamplerAddressMode;
-import limen.vulkan.sampler.Samplers.VkSamplerCreateInfo;
-import limen.vulkan.sampler.Samplers.VkSamplerMipmapMode;
+import bael.vulkan.Vulkan as VulkanRuntime;
+import bael.vulkan.device.DeviceLimits.VkPhysicalDeviceLimits;
+import bael.vulkan.Context;
+import bael.vulkan.pipeline.Pipeline.VkCompareOp;
+import bael.vulkan.pipeline.Pipeline.VkFilter;
+import bael.vulkan.sampler.Samplers.VkBorderColor;
+import bael.vulkan.sampler.Samplers.VkSampler;
+import bael.vulkan.sampler.Samplers.VkSamplerAddressMode;
+import bael.vulkan.sampler.Samplers.VkSamplerCreateInfo;
+import bael.vulkan.sampler.Samplers.VkSamplerMipmapMode;
 
 class VulkanSamplerHandle {
 	public final sampler:VkSampler;

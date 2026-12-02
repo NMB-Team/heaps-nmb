@@ -1,6 +1,6 @@
 package h3d.impl.driver.dx12.descriptor;
 
-#if (limen && gfx_dx12)
+#if (bael && gfx_dx12)
 class BlockHeap extends DescriptorHeapBase {
 	var freeList : Array<Int>;
 	public var available(get,never) : Int;
@@ -21,7 +21,7 @@ class BlockHeap extends DescriptorHeapBase {
 		try {
 			onFree(prev, prevSize);
 		} catch( error : Dynamic ) {
-			(heap : limen.d3d12.resource.Resources.Dx12Resource).release();
+			(heap : bael.d3d12.resource.Resources.Dx12Resource).release();
 			heap = prev;
 			size = prevSize;
 			address = prevAddress;

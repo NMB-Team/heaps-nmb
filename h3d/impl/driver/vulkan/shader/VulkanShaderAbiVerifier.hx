@@ -1,15 +1,15 @@
 package h3d.impl.driver.vulkan.shader;
 
-#if (limen && gfx_vulkan)
+#if (bael && gfx_vulkan)
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanConstantBlock;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderAbi;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderInterfaceVariable;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderResource;
 import h3d.impl.driver.vulkan.shader.VulkanShaderAbi.VulkanShaderStage;
-import limen.vulkan.shader.SpirvReflection;
-import limen.vulkan.shader.SpirvReflection.SpirvBlockVariable;
-import limen.vulkan.shader.SpirvReflection.SpirvDescriptorBinding;
-import limen.vulkan.shader.SpirvReflection.SpirvInterfaceVariable;
+import bael.vulkan.shader.SpirvReflection;
+import bael.vulkan.shader.SpirvReflection.SpirvBlockVariable;
+import bael.vulkan.shader.SpirvReflection.SpirvDescriptorBinding;
+import bael.vulkan.shader.SpirvReflection.SpirvInterfaceVariable;
 
 class VulkanShaderAbiVerifier {
 	static inline final FLAT_DECORATION = 0x40;
