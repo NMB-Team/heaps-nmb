@@ -907,6 +907,15 @@ private class Batch {
 		groups[groupID]?.dispose();
 	}
 
+	public function showSource( m : h3d.scene.Mesh, visible : Bool ) {
+		m.culled = !visible;
+		m.inheritCulled = visible;
+		for ( mat in m.getMeshMaterials() )
+			for ( p in mat.getPasses() )
+				if ( p.isStatic )
+					p.culled = !visible;
+	}
+
 	public function syncGPU(ctx : h3d.scene.RenderContext) {
 		for ( i => p in passes ) {
 			if ( p.totalInstanceCount == 0 )

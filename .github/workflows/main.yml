@@ -23,13 +23,13 @@ jobs:
       - name: Install haxelib deps
         run: |
           haxelib dev nipa .
-          haxelib git format https://github.com/HaxeFoundation/format --skip-dependecies
-          haxelib git hxbit https://github.com/HeapsIO/hxbit--skip-dependecies
-          haxelib git hscript https://github.com/HaxeFoundation/hscript --skip-dependecies
-          haxelib git domkit https://github.com/HeapsIO/domkit --skip-dependecies
-          haxelib git hide https://github.com/HeapsIO/hide --skip-dependecies
-          haxelib git bael https://github.com/NMB-Team/bael --skip-dependecies
-          haxelib git castle https://github.com/ncannasse/castle --skip-dependecies
+          haxelib git format https://github.com/HaxeFoundation/format --skip-dependencies
+          haxelib git hxbit https://github.com/HeapsIO/hxbit --skip-dependencies
+          haxelib git hscript https://github.com/HaxeFoundation/hscript --skip-dependencies
+          haxelib git domkit https://github.com/HeapsIO/domkit --skip-dependencies
+          haxelib git hide https://github.com/HeapsIO/hide --skip-dependencies
+          haxelib git bael https://github.com/NMB-Team/bael --skip-dependencies
+          haxelib git castle https://github.com/ncannasse/castle --skip-dependencies
           haxelib git hlopenal https://github.com/NMB-Team/mintavm master libs/openal
       - name: Build all.hxml
         run: |
