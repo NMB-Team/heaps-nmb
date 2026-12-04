@@ -216,6 +216,7 @@ class Batcher extends h3d.scene.Object {
 
 	var renderer : h3d.scene.Renderer;
 	var globalShaders : Map<String, Array<hxsl.Shader>>;
+	var cullEvent : String;
 
 	static inline var MAX_SHADOW_CASCADES = 4;
 	var cascadeMap : h3d.pass.CascadeShadowMap;
@@ -536,11 +537,25 @@ class Batcher extends h3d.scene.Object {
 	public function emitGPU(ctx : h3d.scene.RenderContext) {
 		if ( !batchFlags.has(ManualEmitGPU) )
 			throw "Can't call emitGPU without flag ManualEmitGPU";
-		var dispatches = ctx.engine.dispatches;
-		for ( b in batches )
-			b.emitGPU(ctx);
-		if( ctx.engine.dispatches != dispatches )
-			ctx.memoryBarrier();
+		beginCullEvent(ctx);
+		try {
+			var dispatches = ctx.engine.dispatches;
+			for ( b in batches )
+				b.emitGPU(ctx);
+			if( ctx.engine.dispatches != dispatches )
+				ctx.memoryBarrier();
+		} catch( error : Dynamic ) {
+			ctx.engine.driver.endEvent();
+			throw error;
+		}
+
+		ctx.engine.driver.endEvent();
+	}
+
+	private function beginCullEvent( ctx : h3d.scene.RenderContext ) {
+		if ( cullEvent == null )
+			cullEvent = "Cull " + (name ?? "Batcher");
+		ctx.engine.driver.beginEvent(cullEvent);
 	}
 
 	override function emit( ctx : h3d.scene.RenderContext ) {
@@ -620,24 +635,39 @@ class Batcher extends h3d.scene.Object {
 		}
 
 		var doDispatch = !batchFlags.has(ManualEmitGPU);
-		var dispatches = ctx.engine.dispatches;
-		if( adaptive ) {
-			for( b in batches ) {
-				fallbackReason = b.checkGpuPasses(ctx);
-				if( fallbackReason != null )
-					return;
-			}
-			ctx.engine.driver.preflightBatchDescriptors();
-			for( b in batches ) {
-				b.emitGPU(ctx);
-				b.prepareOffsets();
-			}
-		}
-		for ( batchID => b in batches )
-			b.emit(ctx, batchID, doDispatch && !adaptive, adaptive);
+		var culling = doDispatch || adaptive;
+		if( culling )
+			beginCullEvent(ctx);
 
-		if( ctx.engine.dispatches != dispatches )
-			ctx.memoryBarrier();
+		try {
+			var dispatches = ctx.engine.dispatches;
+			if( adaptive ) {
+				for( b in batches ) {
+					fallbackReason = b.checkGpuPasses(ctx);
+					if( fallbackReason != null ) {
+						ctx.engine.driver.endEvent();
+						return;
+					}
+				}
+				ctx.engine.driver.preflightBatchDescriptors();
+				for( b in batches ) {
+					b.emitGPU(ctx);
+					b.prepareOffsets();
+				}
+			}
+			for ( batchID => b in batches )
+				b.emit(ctx, batchID, doDispatch && !adaptive, adaptive);
+
+			if( ctx.engine.dispatches != dispatches )
+				ctx.memoryBarrier();
+		} catch( error : Dynamic ) {
+			if( culling )
+				ctx.engine.driver.endEvent();
+			throw error;
+		}
+
+		if( culling )
+			ctx.engine.driver.endEvent();
 	}
 
 	override function draw(ctx : h3d.scene.RenderContext ) {
@@ -1599,12 +1629,12 @@ private class BatchPass {
 				if ( sd.bufferHandles == null )
 					sd.bufferHandles = [];
 				var b : h3d.Buffer = curShader.getParamValue(p.index);
-				if (b != null) {
-					var h = b.getHandle();
-					if ( sd.bufferHandles.indexOf(h) < 0 )
-						sd.bufferHandles.push(h);
-					bufLoader.loadInt(h.handle);
-				}
+				if ( b == null )
+					throw "Null buffer for per instance param " + p.name + " of " + curShader;
+				var h = b.getHandle();
+				if ( sd.bufferHandles.indexOf(h) < 0 )
+					sd.bufferHandles.push(h);
+				bufLoader.loadInt(h.handle);
 			case TTextureHandle:
 				if ( sd.textureHandles == null )
 					sd.textureHandles = [];
@@ -1613,17 +1643,30 @@ private class BatchPass {
 					sd.textureHandles.push(h);
 				bufLoader.loadInt(h.handle.low);
 				bufLoader.loadInt(h.handle.high);
-			case TSampler(_):
+			case TSampler(dim, arr):
 				if ( sd.textureHandles == null )
 					sd.textureHandles = [];
 				var t : h3d.mat.Texture = curShader.getParamValue(p.index);
-				if(t != null) {
-					var h = t.getHandle();
-					if ( sd.textureHandles.indexOf(h) < 0 )
-						sd.textureHandles.push(h);
-					bufLoader.loadInt(h.handle.low);
-					bufLoader.loadInt(h.handle.high);
+				if ( t == null ) {
+					t = switch ( dim ) {
+					case T2D if ( arr ):
+						h3d.mat.TextureArray.defaultArrayTexture();
+					case T2D:
+						var color = h3d.mat.Defaults.loadingTextureColor;
+						h3d.mat.Texture.fromColor(color, (color >>> 24) / 255);
+					case TCube if ( !arr ):
+						h3d.mat.Texture.defaultCubeTexture();
+					case T3D:
+						h3d.mat.Texture3D.default3DTexture();
+					default:
+						throw "Null texture for per instance param " + p.name + " of " + curShader;
+					}
 				}
+				var h = t.getHandle();
+				if ( sd.textureHandles.indexOf(h) < 0 )
+					sd.textureHandles.push(h);
+				bufLoader.loadInt(h.handle.low);
+				bufLoader.loadInt(h.handle.high);
 			default:
 				throw "Unsupported per instance type "+p.type;
 			}

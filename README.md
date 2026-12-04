@@ -81,6 +81,15 @@ gfx_dx12 -> gfx_dx11 -> gfx_vulkan -> OpenGL
 
 OpenGL is used when no explicit backend define is provided, or when `gfx_opengl` is the selected/default backend.
 
+Set `hxd.System.BACKGROUND_WINDOW = true` before creating the window to show
+it without taking focus, including when first-frame presentation delays showing
+it. `hxd.System.isAI()` detects the `AI_AGENT` environment variable and prevents
+native exception dialogs during agent runs.
+
+With `-D nipa_mt_hxsl_cache`, `hxsl.CacheFile2.LINK_THREADS` and
+`hxsl.CacheFile2.PSO_THREADS` control shader and pipeline preload workers.
+Set `PSO_THREADS` to `0` to create pipelines on the shader workers.
+
 Project files for [Visual Studio Code](https://code.visualstudio.com/) are also generated.
 
 Get started!

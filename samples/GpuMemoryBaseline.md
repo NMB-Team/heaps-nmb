@@ -21,8 +21,8 @@ Keep raw results/binaries out of Git. Historical Vulkan legacy comparisons requi
 an earlier revision. See GpuAllocatorComparison.md for recorded measurements.
 
 Managed used/reserved bytes cover allocator ranges/backing, including deferred
-owners. Legacy D3D12 reports only its placed-texture pool; managed D3D12 covers
-more resources, so those totals are not equivalent. OS usage is sampled budget
+owners. Legacy D3D12 reports its placed-buffer and placed-texture pools; managed
+D3D12 covers more resources, so those totals are not equivalent. OS usage is sampled budget
 usage, not physical residency. Peaks are sampled, not guaranteed instantaneous maxima.
 
 Constructor CPU time includes engine/native creation, excluding snapshots, disposal

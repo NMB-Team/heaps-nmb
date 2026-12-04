@@ -1287,27 +1287,7 @@ class VulkanDriver extends Driver {
 	override function selectShader( shader : hxsl.RuntimeShader ) {
 		if( currentShader != null && currentShader.shader == shader )
 			return false;
-		final knownKey = shaderKeys.get(shader.id);
-		var p = knownKey == null ? null : programs.get(knownKey);
-		if( p == null ) {
-			if( shader.hasBindless() && bindlessDescriptors == null )
-				throw 'Vulkan bindless shader requires descriptor indexing support; ${capabilities.diagnostics}';
-			final abi = bindlessDescriptors == null
-				? new VulkanShaderAbi(shader)
-				: new VulkanShaderAbi(shader, bindlessDescriptors.imageCapacity, bindlessDescriptors.samplerCapacity,
-					bindlessDescriptors.bufferCapacity);
-			abi.validateDeviceLimits(limits);
-			validateRuntimeDescriptorLimits(abi);
-			validateComputeShaderLimits(shader);
-			final data = shaderCompiler.compile(shader, abi);
-			validateCompiledShaderLimits(data, shader);
-			p = programs.get(data.cacheKey);
-			if( p == null ) {
-				p = compileShader(shader, abi, data);
-				programs.set(data.cacheKey, p);
-			}
-			shaderKeys.set(shader.id, data.cacheKey);
-		}
+		final p = getCompiledShader(shader);
 		if( p.compute != null && !capabilities.graphicsQueueCompute )
 			throw 'Vulkan compute is unavailable because graphics queue family ${capabilities.graphicsQueueFamily} lacks VK_QUEUE_COMPUTE_BIT; ${capabilities.diagnostics}';
 		currentShader = p;
@@ -1326,6 +1306,53 @@ class VulkanDriver extends Driver {
 			boundDescriptorState = null;
 		}
 		return true;
+	}
+
+	#if nipa_mt_hxsl_cache
+	private var compileMutex = new sys.thread.Mutex();
+	#end
+
+	override function warmupShader( shader : hxsl.RuntimeShader, compile = true, pipelines = true ) {
+		if( compile || pipelines )
+			getCompiledShader(shader);
+	}
+
+	private function getCompiledShader( shader : hxsl.RuntimeShader ) : VulkanCompiledShader {
+		var p : VulkanCompiledShader;
+		#if nipa_mt_hxsl_cache
+		compileMutex.acquire();
+		try {
+		#end
+			final knownKey = shaderKeys.get(shader.id);
+			p = knownKey == null ? null : programs.get(knownKey);
+			if( p == null ) {
+				if( shader.hasBindless() && bindlessDescriptors == null )
+					throw 'Vulkan bindless shader requires descriptor indexing support; ${capabilities.diagnostics}';
+				final abi = bindlessDescriptors == null
+					? new VulkanShaderAbi(shader)
+					: new VulkanShaderAbi(shader, bindlessDescriptors.imageCapacity, bindlessDescriptors.samplerCapacity,
+						bindlessDescriptors.bufferCapacity);
+				abi.validateDeviceLimits(limits);
+				validateRuntimeDescriptorLimits(abi);
+				validateComputeShaderLimits(shader);
+				final data = shaderCompiler.compile(shader, abi);
+				validateCompiledShaderLimits(data, shader);
+				p = programs.get(data.cacheKey);
+				if( p == null ) {
+					p = compileShader(shader, abi, data);
+					programs.set(data.cacheKey, p);
+				}
+				shaderKeys.set(shader.id, data.cacheKey);
+			}
+		#if nipa_mt_hxsl_cache
+			compileMutex.release();
+		} catch( error : Dynamic ) {
+			compileMutex.release();
+			throw error;
+		}
+		#end
+
+		return p;
 	}
 
 	function validateComputeShaderLimits(shader:hxsl.RuntimeShader) {
@@ -1441,7 +1468,7 @@ static var STAGE_NAME = @:privateAccess "main".toUtf8();
 			}
 
 			final layout = pipelineLayoutCache.acquire(abi);
-			return new VulkanCompiledShader(shader, data.cacheKey, abi, vertex, fragment, compute, makeArray(pipelineStages), layout.descriptorSetLayouts,
+			return new VulkanCompiledShader(shader, data.cacheKey, abi, vertex, fragment, compute, makeArray(pipelineStages, false), layout.descriptorSetLayouts,
 				layout.layout, layout.signature);
 		} catch( error:Dynamic ) {
 			for( module in modules ) module.dispose();

@@ -32,6 +32,7 @@ class System {
 	public static var screenDPI(get,never) : Float;
 	public static var setCursor = setNativeCursor;
 	public static var allowTimeout(get, set) : Bool;
+	public static var BACKGROUND_WINDOW = false;
 	static var CLIPBOARD_TEXT : String = null;
 
 	public static function timeoutTick() : Void {
@@ -168,6 +169,12 @@ class System {
 				cur.alloc[cur.frameIndex];
 			};
 		}
+	}
+
+	static var _isAI : Null<Bool>;
+	public static function isAI() : Bool {
+		if( _isAI == null ) _isAI = js.Syntax.code("typeof process != 'undefined' && process.env != null && process.env.AI_AGENT != null");
+		return _isAI;
 	}
 
 	public static function getDeviceName() : String {

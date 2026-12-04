@@ -10,12 +10,10 @@ import bael.d3d12.resource.Resources.GpuResource;
 
 import haxe.Int64;
 import h3d.impl.allocator.BlockAllocator;
-import h3d.impl.allocator.MemoryBlock;
 import h3d.impl.driver.Query;
 import h3d.impl.driver.dx12.descriptor.ScratchHeap;
 import h3d.impl.driver.dx12.descriptor.ScratchHeapArray;
 import h3d.impl.driver.dx12.resource.ResourceData;
-import h3d.impl.driver.dx12.resource.TextureData;
 
 class DX12Frame {
 	public var backBuffer : ResourceData;
@@ -32,8 +30,8 @@ class DX12Frame {
 	public var texturesToRelease : Array<h3d.impl.driver.dx12.resource.ManagedTexture> = [];
 	public var allocationsToRelease : Array<h3d.impl.driver.dx12.resource.ManagedBuffer> = [];
 	#end
-	public var placedToFree : Array<TextureData> = [];
-	public var texHandlesToRelease : Array<h3d.mat.TextureHandle> = [];
+	public var placedToFree : Array<ResourceData> = [];
+	public var texHandlesToRelease : Array<Int> = [];
 	public var bufHandlesToRelease : Array<h3d.BufferHandle> = [];
 	public var srvHeap : ScratchHeap;
 	public var samplerHeap : ScratchHeap;
@@ -45,8 +43,6 @@ class DX12Frame {
 	public var queryHeapOffset : Int;
 	public var queryBuffer : GpuResource;
 	public var dynamicBufferAlloc : BlockAllocator;
-	public var pendingCopyBuffers : Array<MemoryBlock> = [];
-	public var pendingCopyBytes : Float = 0;
 
 	public function new() {
 	}

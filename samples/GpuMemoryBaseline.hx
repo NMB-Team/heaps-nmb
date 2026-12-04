@@ -68,14 +68,23 @@ class GpuMemoryBaseline extends hxd.App {
 			liveBlocks = stats.blocks;
 			scope = "dx12_d3d12ma_buffers_and_sampled_textures";
 			#else
+			used = 0.;
+			reserved = 0.;
 			final a = @:privateAccess d.textureAlloc;
 			if (a != null) {
 				used = a.getUsedSize();
 				reserved = a.getTotalSize();
 			}
-			blocks = @:privateAccess h3d.impl.driver.dx12.memory.TextureMemoryType.benchmarkHeapCreations;
-			destroyed = @:privateAccess h3d.impl.driver.dx12.memory.TextureMemoryType.benchmarkHeapDestructions;
-			scope = "dx12_placed_texture_pool_only";
+
+			final b = @:privateAccess d.bufferAlloc;
+			if (b != null) {
+				used += b.getUsedSize();
+				reserved += b.getTotalSize();
+			}
+
+			blocks = @:privateAccess h3d.impl.driver.dx12.memory.ResourceMemoryType.benchmarkHeapCreations;
+			destroyed = @:privateAccess h3d.impl.driver.dx12.memory.ResourceMemoryType.benchmarkHeapDestructions;
+			scope = "dx12_placed_buffer_and_texture_pools";
 			#end
 			#if !xbox
 			if (queryOs) {

@@ -73,7 +73,10 @@ class Driver {
 		return null;
 	}
 
-	public function warmupShader( shader : hxsl.RuntimeShader ) {
+	/**
+		compiles shaders and cached pipelines independently, allowing separate worker threads
+	**/
+	public function warmupShader( shader : hxsl.RuntimeShader, compile = true, pipelines = true ) {
 	}
 
 	function logImpl( str : String ) {

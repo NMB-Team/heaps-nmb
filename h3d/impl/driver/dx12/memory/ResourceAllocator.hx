@@ -8,18 +8,19 @@ import bael.d3d12.resource.Resources.ResourceDesc;
 
 import h3d.impl.allocator.FreeListAllocator;
 import h3d.impl.allocator.ScalePolicy;
-import h3d.impl.driver.dx12.resource.TextureData;
+import h3d.impl.driver.dx12.resource.ResourceData;
 
-class TextureAllocator extends FreeListAllocator {
+class ResourceAllocator extends FreeListAllocator {
+	public static inline var DEFAULT_ALIGN = 65536;
 	static inline var SMALL_ALIGN = 4096;
 	var pageSize : Int;
 	var allocInfo = new ResourceAllocationInfo();
 
-	public function new(pageSize:Int) {
+	public function new(pageSize:Int, buffers = false) {
 		this.pageSize = pageSize;
 		var policy = new ScalePolicy(pageSize, 1);
-		super(new TextureMemoryType(), policy);
-		name = "TextureHeap";
+		super(new ResourceMemoryType(buffers), policy);
+		name = buffers ? "BufferHeap" : "TextureHeap";
 	}
 
 	public function getAllocSize(t:h3d.mat.Texture, desc:ResourceDesc) {
@@ -34,25 +35,26 @@ class TextureAllocator extends FreeListAllocator {
 		return allocInfo.sizeInBytes.low;
 	}
 
-	public function allocTexture(td:TextureData, desc:ResourceDesc, size:Int) {
-		var memory = try alloc(size, null, desc.alignment.low) catch( e : String ) {
+	public function allocResource(td:ResourceData, desc:ResourceDesc, size:Int, state:bael.d3d12.resource.Resources.ResourceState) {
+		var memory = try alloc(size, null, desc.alignment.low == 0 ? DEFAULT_ALIGN : desc.alignment.low) catch( e : String ) {
 			if( e == "Out of memory" )
 				return null;
 			throw e;
 		}
 		var heap : Heap = memory.page.ref;
-		var res = Dx12.createPlacedResource(heap, memory.offset, desc, td.state, null);
+		var res = Dx12.createPlacedResource(heap, memory.offset, desc, state, null);
 		if( res == null ) {
 			free(memory);
 			trim(pageSize);
 			return null;
 		}
 		td.memory = memory;
+		td.memoryAllocator = this;
 		td.needsAliasingBarrier = true;
 		return res;
 	}
 
-	public function freeTexture(td:TextureData) {
+	public function freeResource(td:ResourceData) {
 		if( td.memory == null )
 			return;
 		free(td.memory);

@@ -3,7 +3,6 @@ package h3d.impl.driver.dx12.resource;
 #if (bael && gfx_dx12)
 import bael.d3d12.Types.DxgiFormat;
 
-import h3d.impl.allocator.MemoryBlock;
 import h3d.impl.driver.dx12.descriptor.BlockHeap;
 
 class TextureData extends ResourceData {
@@ -16,7 +15,6 @@ class TextureData extends ResourceData {
 		return mip + (layer + plane * arraySize) * mipCount;
 	}
 
-	public var memory : MemoryBlock;
 	#if (gfx_d3d12ma && !console)
 	public var managed : ManagedTexture;
 	#end

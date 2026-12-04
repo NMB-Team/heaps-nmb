@@ -41,6 +41,7 @@ class System {
 	public static var screenDPI(get,never) : Float;
 	public static var setCursor = setNativeCursor;
 	public static var allowTimeout(get, set) : Bool;
+	public static var BACKGROUND_WINDOW = false;
 
 	static var loopFunc : Void -> Void;
 	static var dismissErrors = false;
@@ -158,7 +159,7 @@ class System {
 			width = Std.parseInt(p[0]);
 			height = Std.parseInt(p[1]);
 		}
-		var window = new Window(title, width, height, { fixed: fixed, hidden: delayWindowUntilFirstFrame });
+		var window = new Window(title, width, height, { fixed: fixed, hidden: delayWindowUntilFirstFrame, background: BACKGROUND_WINDOW });
 		#if (bael && windowIcon)
 		window.setIconICO(hxd.res.Embed.windowIcon());
 		#end
@@ -326,10 +327,13 @@ class System {
 		#else
 		try Sys.stderr().writeString( err + stack + "\r\n" ) catch( e : Dynamic ) {};
 
-		if ( Sys.systemName() != 'Windows' )
+		if( dismissErrors )
 			return;
 
-		if( dismissErrors )
+		if( isAI() )
+			Sys.exit(1);
+
+		if ( Sys.systemName() != 'Windows' )
 			return;
 
 		#if (bael && !multidriver)
@@ -474,6 +478,12 @@ class System {
 		return hl.UI.setClipboardText(text);
 	}
 	#end
+
+	static var _isAI : Null<Bool>;
+	public static function isAI() : Bool {
+		if( _isAI == null ) _isAI = Sys.getEnv("AI_AGENT") != null;
+		return _isAI;
+	}
 
 	public static function getDeviceName() : String {
 		#if usesys

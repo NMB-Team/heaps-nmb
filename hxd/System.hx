@@ -42,6 +42,11 @@ class System {
 	public static var allowTimeout(get, set) : Bool;
 
 	/**
+		shows new windows behind the foreground window without activating them
+	**/
+	public static var BACKGROUND_WINDOW = false;
+
+	/**
 		If you have a time consuming calculus that might trigger a timeout, you can either disable timeouts with [allowTimeout] or call timeoutTick() frequently.
 	**/
 	public static function timeoutTick() : Void {
@@ -96,6 +101,13 @@ class System {
 		Calling it outside of automated Interactive cursor update system leads to undefined behavior, and not advised.
 	**/
 	public static function setNativeCursor( c : Cursor ) : Void {
+	}
+
+	/**
+		checks whether the app was started by an AI agent
+	**/
+	public static function isAI() : Bool {
+		return false;
 	}
 
 	public static function getDeviceName() : String {

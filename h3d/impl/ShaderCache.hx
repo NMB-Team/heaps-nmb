@@ -189,9 +189,18 @@ class ShaderCache {
 			return;
 
 		#if nipa_mt_hxsl_cache
-		// Do save on main thread only
-		if( sys.thread.Thread.current() != sys.thread.Thread.main() ) {
+		#if (haxe_ver >= 5)
+		var mainThread = sys.thread.Thread.main();
+		#else
+		var mainThread = @:privateAccess haxe.EntryPoint.mainThread;
+		#end
+
+		if( sys.thread.Thread.current() != mainThread ) {
+			#if (haxe_ver >= 5)
 			haxe.EventLoop.main.run(() -> scheduleSave(saveToFile));
+			#else
+			haxe.MainLoop.runInMainThread(() -> scheduleSave(saveToFile));
+			#end
 			return;
 		}
 		#end

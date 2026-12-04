@@ -120,7 +120,7 @@ class Window {
 	static var suppressWindowEventWatch = false;
 	#end
 
-	public function new(title:String, width:Int, height:Int, ?flags: { ?fixed:Bool, ?hidden:Bool, ?background:Bool }) { // todo: implement background as dx NO_ACTIVATE for sdl
+	public function new(title:String, width:Int, height:Int, ?flags: { ?fixed:Bool, ?hidden:Bool, ?background:Bool }) {
 		this.windowWidth = width;
 		this.windowHeight = height;
 		eventTargets = new List();
@@ -134,6 +134,7 @@ class Window {
 		if (!fixed) sdlFlags |= WindowFlags.SDL_WINDOW_RESIZABLE;
 		if (hidden) sdlFlags |= WindowFlags.SDL_WINDOW_HIDDEN;
 		else sdlFlags |= WindowFlags.SDL_WINDOW_OCCLUDED;
+		if (flags != null && flags.background) sdlFlags |= WindowFlags.BAEL_WINDOW_NO_ACTIVATE;
 		#if gfx_vulkan
 		if( hxd.GraphicsDriverConfig.usesVulkan() )
 			sdlFlags |= WindowFlags.SDL_WINDOW_VULKAN;

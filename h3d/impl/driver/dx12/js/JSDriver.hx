@@ -142,12 +142,12 @@ class DxFrame {
 	public var fenceValue : Int64;
 	public var toRelease : Array<Resource> = [];
 	#if ((hldx >= version("2.0.0")) || (js && dx12))
-	public var placedToFree : Array<TextureData> = [];
+	public var placedToFree : Array<ResourceData> = [];
 	#end
 	#if (hldx >= version("2.0.0"))
 	public var aftermath : AftermathContext;
 	#end
-	public var texHandlesToRelease : Array<h3d.mat.TextureHandle> = [];
+	public var texHandlesToRelease : Array<Int> = [];
 	public var bufHandlesToRelease : Array<h3d.BufferHandle> = [];
 	public var srvHeap : ScratchHeap;
 	public var samplerHeap : ScratchHeap;
@@ -414,6 +414,11 @@ class ResourceData {
 	public var targetState : ResourceState;
 	public var stencilWrite = false;
 	public var generation = JSDriver.generation;
+	#if ((hldx >= version("2.0.0")) || (js && dx12))
+	public var page : ResourceHeapPage;
+	public var pagePos : Int;
+	public var pageSize : Int;
+	#end
 	public function new() {
 	}
 }
@@ -510,11 +515,6 @@ class TextureData extends ResourceData {
 	var cpuViewBits : Int = -1;
 	var cpuViewIndex : Int = -1;
 	var cpuViewsMap : Map<Int, Int>;
-	#if ((hldx >= version("2.0.0")) || (js && dx12))
-	public var page : TextureHeapPage;
-	public var pagePos : Int;
-	public var pageSize : Int;
-	#end
 
 	inline public function getView(bits: Int) {
 		if( cpuViewBits == bits )
@@ -567,14 +567,16 @@ class TextureData extends ResourceData {
 }
 
 #if ((hldx >= version("2.0.0")) || (js && dx12))
-class TextureHeapPage {
+class ResourceHeapPage {
+	public var owner(default,null) : ResourceHeapAllocator;
 	public var heap(default,null) : Heap;
 	public var size(default,null) : Int;
 	public var used(default,null) : Int = 0;
 	// sorted list of [pos,len] free ranges
 	var freeList : Array<Int>;
 
-	public function new( heap, size ) {
+	public function new( owner, heap, size ) {
+		this.owner = owner;
 		this.heap = heap;
 		this.size = size;
 		freeList = [0, size];
@@ -629,29 +631,34 @@ class TextureHeapPage {
 }
 
 /**
-	Sub-allocates small sampled textures (not render targets / not writable) as placed resources
-	into heaps, instead of one committed resource per texture (min 64KB each).
-	Only textures accepting the 4KB placement alignment (most detailed mip <= 64KB) are placed,
-	bigger ones keep being committed resources so they can be released / evicted individually.
+	suballocates small sampled textures and buffers into separate heaps
+	larger resources stay committed so they can be released independently
 **/
-class TextureHeapAllocator {
+class ResourceHeapAllocator {
 
 	static inline var SMALL_ALIGN = 4096;
-	static inline var DEFAULT_ALIGN = 65536;
+	public static inline var DEFAULT_ALIGN = 65536;
 
 	public var pageSize(default,null) : Int;
-	public var pages(default,null) : Array<TextureHeapPage> = [];
+	public var pages(default,null) : Array<ResourceHeapPage> = [];
+	var name : String;
 	var heapDesc : HeapDesc;
 	var allocInfo : ResourceAllocationInfo;
 
-	public function new( pageSize ) {
+	public function new( pageSize, buffers ) {
 		this.pageSize = pageSize;
+		name = buffers ? "BufferHeap#" : "TextureHeap#";
 		heapDesc = new HeapDesc();
 		heapDesc.sizeInBytes = pageSize;
 		heapDesc.properties.type = DEFAULT;
 		heapDesc.alignment = DEFAULT_ALIGN;
-		heapDesc.flags.set(DENY_BUFFERS);
-		heapDesc.flags.set(DENY_RT_DS_TEXTURES);
+		if( buffers ) {
+			heapDesc.flags.set(DENY_RT_DS_TEXTURES);
+			heapDesc.flags.set(DENY_NON_RT_DS_TEXTURES);
+		} else {
+			heapDesc.flags.set(DENY_BUFFERS);
+			heapDesc.flags.set(DENY_RT_DS_TEXTURES);
+		}
 		heapDesc.flags.set(CREATE_NOT_ZEROED);
 		allocInfo = new ResourceAllocationInfo();
 	}
@@ -673,8 +680,8 @@ class TextureHeapAllocator {
 		return allocInfo.sizeInBytes.low;
 	}
 
-	public function alloc( td : TextureData, desc : ResourceDesc, size : Int ) : GpuResource {
-		var align = desc.alignment.low;
+	public function alloc( rd : ResourceData, desc : ResourceDesc, size : Int, state : ResourceState ) : GpuResource {
+		var align = desc.alignment.low == 0 ? DEFAULT_ALIGN : desc.alignment.low;
 		var page = null, pos = -1;
 		for( p in pages ) {
 			if( p.size - p.used < size ) continue;
@@ -688,29 +695,29 @@ class TextureHeapAllocator {
 			var heap = Dx12.createHeap(heapDesc);
 			if( heap == null )
 				return null;
-			heap.setName("TextureHeap#" + pages.length);
-			page = new TextureHeapPage(heap, pageSize);
+			heap.setName(name + pages.length);
+			page = new ResourceHeapPage(this, heap, pageSize);
 			pages.push(page);
 			pos = page.alloc(size, align);
 		}
-		var res = Dx12.createPlacedResource(page.heap, pos, desc, td.state, null);
+		var res = Dx12.createPlacedResource(page.heap, pos, desc, state, null);
 		if( res == null ) {
 			freeBlock(page, pos, size);
 			return null;
 		}
-		td.page = page;
-		td.pagePos = pos;
-		td.pageSize = size;
+		rd.page = page;
+		rd.pagePos = pos;
+		rd.pageSize = size;
 		return res;
 	}
 
-	public function free( td : TextureData ) {
-		if( td.page == null ) return;
-		freeBlock(td.page, td.pagePos, td.pageSize);
-		td.page = null;
+	public function free( rd : ResourceData ) {
+		if( rd.page == null ) return;
+		freeBlock(rd.page, rd.pagePos, rd.pageSize);
+		rd.page = null;
 	}
 
-	function freeBlock( page : TextureHeapPage, pos : Int, size : Int ) {
+	function freeBlock( page : ResourceHeapPage, pos : Int, size : Int ) {
 		page.free(pos, size);
 		// release empty pages, but keep one to prevent alloc/free churn
 		if( page.used == 0 && pages.length > 1 ) {
@@ -755,7 +762,8 @@ class JSDriver extends h3d.impl.driver.Driver {
 	var contextLost = new Map<h3d.Engine, Void -> Void>();
 	var frames : Array<DxFrame>;
 	#if ((hldx >= version("2.0.0")) || (js && dx12))
-	var textureHeap : TextureHeapAllocator;
+	var textureHeap : ResourceHeapAllocator;
+	var bufferHeap : ResourceHeapAllocator;
 	var allocInfo = new ResourceAllocationInfo();
 	#end
 	var frame : DxFrame;
@@ -830,6 +838,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	var copyHead = 0;
 	var copyTail = 0;
 	var copySubmitted = 0;
+	var copySize = 0;
 	var copyPending : Array<{ fence : Int64, end : Int }>;
 
 	var nativeDevice : Device;
@@ -839,6 +848,8 @@ class JSDriver extends h3d.impl.driver.Driver {
 
 	public static var COPY_BUFFER_SIZE = 64 * 1024 * 1024; // ring shared by all frames
 	public static var TEXTURE_HEAP_SIZE = 16 * 1024 * 1024;
+	public static var BUFFER_HEAP_SIZE = 64 * 1024 * 1024;
+	public static var BUFFER_HEAP_MAX_ALLOC = 16 * 1024 * 1024;
 	public static var DEFAULT_DEPTH_FORMAT : h3d.mat.Data.TextureFormat = Depth24Stencil8;
 	public static var DEFAULT_DEPTH_VALUE = 1.0;
 	public static var INITIAL_RT_COUNT = 1024;
@@ -954,7 +965,8 @@ class JSDriver extends h3d.impl.driver.Driver {
 		if( DEBUG ) suppressDebugMessages();
 		frames = [];
 		#if ((hldx >= version("2.0.0")) || (js && dx12))
-		textureHeap = TEXTURE_HEAP_SIZE > 0 ? new TextureHeapAllocator(TEXTURE_HEAP_SIZE) : null;
+		textureHeap = TEXTURE_HEAP_SIZE > 0 ? new ResourceHeapAllocator(TEXTURE_HEAP_SIZE, false) : null;
+		bufferHeap = BUFFER_HEAP_SIZE > 0 ? new ResourceHeapAllocator(BUFFER_HEAP_SIZE, true) : null;
 		#end
 
 		nativeDevice = Driver.getDevice();
@@ -1115,19 +1127,18 @@ class JSDriver extends h3d.impl.driver.Driver {
 		while( frame.toRelease.length > 0 )
 			frame.toRelease.pop().release();
 		#if ((hldx >= version("2.0.0")) || (js && dx12))
-		while( frame.placedToFree.length > 0 )
-			textureHeap.free(frame.placedToFree.pop());
+		while( frame.placedToFree.length > 0 ) {
+			var r = frame.placedToFree.pop();
+			r.page.owner.free(r);
+		}
 		#end
 
 		var errorTexSampler = getCpuSampler(errorTex);
 		var errorTexView = getCpuTexView(errorTex);
 		while( frame.texHandlesToRelease.length > 0 ) {
-			var h = frame.texHandlesToRelease.pop();
-			if ( h.handle != -1 && h.texture.t == null ) {
-				Driver.copyDescriptorsSimple(1, bindlessSrvHeap.getCpuAddressAt(h.handle.low), errorTexView, CBV_SRV_UAV);
-				bindlessSrvHeap.disposeIndex(h.handle.low);
-				h.handle = -1;
-			}
+			var index = frame.texHandlesToRelease.pop();
+			Driver.copyDescriptorsSimple(1, bindlessSrvHeap.getCpuAddressAt(index), errorTexView, CBV_SRV_UAV);
+			bindlessSrvHeap.disposeIndex(index);
 		}
 		while( frame.bufHandlesToRelease.length > 0 ) {
 			var h = frame.bufHandlesToRelease.pop();
@@ -1224,7 +1235,8 @@ class JSDriver extends h3d.impl.driver.Driver {
 		}
 	}
 
-	function allocCopy( size : Int, align : Int ) {
+	function allocCopy( size : Int, align : Int, minSize = -1 ) {
+		if( minSize < 0 ) minSize = size;
 		while( true ) {
 			var done = copyFence.getValue();
 			while( copyPending.length > 0 && copyPending[0].fence <= done )
@@ -1234,17 +1246,22 @@ class JSDriver extends h3d.impl.driver.Driver {
 			var pos = copyHead;
 			if( pos % align != 0 ) pos += align - pos % align;
 			if( copyHead >= copyTail ) {
-				if( pos + size <= COPY_BUFFER_SIZE ) {
-					copyHead = pos + size;
+				copySize = hxd.Math.imin(size, COPY_BUFFER_SIZE - pos);
+				if( copySize >= minSize ) {
+					copyHead = pos + copySize;
 					return pos;
 				}
-				if( size < copyTail ) {
-					copyHead = size;
+				copySize = hxd.Math.imin(size, copyTail - 1);
+				if( copySize >= minSize ) {
+					copyHead = copySize;
 					return 0;
 				}
-			} else if( pos + size < copyTail ) {
-				copyHead = pos + size;
-				return pos;
+			} else {
+				copySize = hxd.Math.imin(size, copyTail - 1 - pos);
+				if( copySize >= minSize ) {
+					copyHead = pos + copySize;
+					return pos;
+				}
 			}
 			// no room: wait for the oldest submission
 			if( copyPending.length == 0 ) {
@@ -2187,7 +2204,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		return { sign : sign, registers : regs, params : params, paramsCount : paramsCount, ranges : ranges };
 	}
 
-	function compileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
+	function compileShader( shader : hxsl.RuntimeShader, pipelines = true ) : CompiledShader {
 		#if nipa_mt_hxsl_cache
 		// data is only released once no thread is compiling, as another thread might be compiling the same shader
 		compileMutex.acquire();
@@ -2200,14 +2217,14 @@ class JSDriver extends h3d.impl.driver.Driver {
 		}
 		compilingCount++;
 		compileMutex.release();
-		var c = try doCompileShader(shader) catch( e : haxe.Exception ) {
+		var c = try doCompileShader(shader, pipelines) catch( e : haxe.Exception ) {
 			endCompile(null, null);
 			throw e;
 		}
 		endCompile(shader, c);
 		return c;
 		#else
-		var c = doCompileShader(shader);
+		var c = doCompileShader(shader, pipelines);
 		releaseShaderData(shader, c);
 		return c;
 		#end
@@ -2244,7 +2261,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	}
 	#end
 
-	function doCompileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
+	function doCompileShader( shader : hxsl.RuntimeShader, pipelines : Bool ) : CompiledShader {
 		#if nipa_mt_hxsl_cache
 		compileMutex.acquire();
 		#end
@@ -2379,6 +2396,12 @@ class JSDriver extends h3d.impl.driver.Driver {
 		compileMutex.release();
 		#end
 
+		if( pipelines )
+			resolvePSOConfig(c);
+		return c;
+	}
+
+	function resolvePSOConfig( c : CompiledShader ) {
 		psoConfigCache?.resolveConfig(c.shader, c.inputCount, function(builder) {
 			#if nipa_mt_hxsl_cache
 			c.pipelineMutex.acquire();
@@ -2399,19 +2422,20 @@ class JSDriver extends h3d.impl.driver.Driver {
 			c.pipelineMutex.release();
 			#end
 		});
-
-		return c;
 	}
 
 	function disposeResource( r : ResourceData ) {
 		frame.toRelease.push(r.res);
+		#if ((hldx >= version("2.0.0")) || (js && dx12))
+		if( r.page != null ) frame.placedToFree.push(r);
+		#end
 		r.res = null;
 		r.state = r.targetState = PRESENT;
 	}
 
 	// ----- BUFFERS
 
-	function allocGPU( size : Int, heapType, state, uav=false ) {
+	function allocGPU( size : Int, heapType, state, uav=false, ?placed : ResourceData ) {
 		var desc = new ResourceDesc();
 		var flags = new haxe.EnumFlags();
 		flags.set(CREATE_NOT_ZEROED);
@@ -2423,6 +2447,10 @@ class JSDriver extends h3d.impl.driver.Driver {
 		desc.sampleDesc.count = 1;
 		desc.layout = ROW_MAJOR;
 		if( uav ) desc.flags.set(ALLOW_UNORDERED_ACCESS);
+		#if ((hldx >= version("2.0.0")) || (js && dx12))
+		if( placed != null && bufferHeap != null && heapType == DEFAULT && size < BUFFER_HEAP_MAX_ALLOC )
+			return bufferHeap.alloc(placed, desc, (size + ResourceHeapAllocator.DEFAULT_ALIGN - 1) & ~(ResourceHeapAllocator.DEFAULT_ALIGN - 1), state);
+		#end
 		tmp.heap.type = heapType;
 		return Driver.createCommittedResource(tmp.heap, flags, desc, state, null);
 	}
@@ -2431,8 +2459,8 @@ class JSDriver extends h3d.impl.driver.Driver {
 		var size = m.getMemSize();
 		var buf = new BufferData();
 		var bufSize = m.flags.has(UniformBuffer) || m.flags.has(ReadWriteBuffer) ? calcCBVSize(size) : size;
-		buf.state = buf.targetState = COPY_DEST;
-		buf.res = allocGPU(bufSize, DEFAULT, COMMON,  m.flags.has(ReadWriteBuffer));
+		buf.state = buf.targetState = COMMON;
+		buf.res = allocGPU(bufSize, DEFAULT, COMMON,  m.flags.has(ReadWriteBuffer), buf);
 		if( buf.res == null )
 			return null;
 		var pos = @:privateAccess m.allocPos;
@@ -2460,7 +2488,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		var dataSize = b.commandCount * 5 * 4;
 		var buf = new BufferData();
 		buf.state = buf.targetState = COPY_DEST;
-		buf.res = allocGPU(dataSize, DEFAULT, COMMON);
+		buf.res = allocGPU(dataSize, DEFAULT, COMMON, false, buf);
 		buf.res.setName("InstanceBuffer");
 		var alloc = allocDynamicBuffer(bytes, dataSize);
 		frame.commandList.copyBufferRegion(buf.res, 0, alloc.resource, alloc.offset, dataSize);
@@ -2511,6 +2539,9 @@ class JSDriver extends h3d.impl.driver.Driver {
 
 	override function disposeInstanceBuffer(b:InstanceBuffer) {
 		frame.toRelease.push((b.data.res:GpuResource));
+		#if ((hldx >= version("2.0.0")) || (js && dx12))
+		if( b.data.page != null ) frame.placedToFree.push(b.data);
+		#end
 		disposeBufferViews(b.data);
 		// disposeResource(b.data);
 		b.data = null;
@@ -2519,6 +2550,18 @@ class JSDriver extends h3d.impl.driver.Driver {
 	function updateBuffer( b : ResourceData, bytes : hl.Bytes, startByte : Int, bytesCount : Int ) {
 		if( hasDeviceError ) return;
 		if( b == null ) throw "Updating buffer which was not allocated";
+		if( b.state == COMMON && b.targetState == COMMON ) {
+			while( bytesCount > 0 ) {
+				var pos = allocCopy(bytesCount, 16, hxd.Math.imin(bytesCount, COPY_BUFFER_SIZE >> 6));
+				var size = copySize;
+				copyRingPtr.blit(pos, bytes, 0, size);
+				frame.copyCommandList.copyBufferRegion(b.res, startByte, copyRing, pos, size);
+				bytes = bytes.offset(size);
+				startByte += size;
+				bytesCount -= size;
+			}
+			return;
+		}
 		var alloc = allocDynamicBuffer(bytes, bytesCount);
 		transition(b, COPY_DEST);
 		flushTransitions();
@@ -2683,7 +2726,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		#if ((hldx >= version("2.0.0")) || (js && dx12))
 		var placedSize = textureHeap == null || isRT || t.flags.has(Writable) ? -1 : textureHeap.getAllocSize(t, desc);
 		if( placedSize > 0 )
-			td.res = textureHeap.alloc(td, desc, placedSize);
+			td.res = textureHeap.alloc(td, desc, placedSize, td.state);
 		else
 		#end
 		td.res = Driver.createCommittedResource(tmp.heap, flags, desc, td.state, clear);
@@ -2761,19 +2804,15 @@ class JSDriver extends h3d.impl.driver.Driver {
 			#end
 		} else {
 			disposeResource(t.t);
-			#if ((hldx >= version("2.0.0")) || (js && dx12))
-			if( t.t.page != null ) frame.placedToFree.push(t.t);
-			#end
 		}
 		disposeTextureViews(t.t);
 		var handles = textureHandles.get(t);
-		if ( handles != null ) {
-			for ( h in handles ){
-				if ( t.realloc == null ){
-					frame.texHandlesToRelease.push(h);
-					textureHandles.remove(t);
-				}
+		if ( handles != null && t.realloc == null ) {
+			for ( h in handles ) {
+				frame.texHandlesToRelease.push(h.handle.low);
+				h.handle = -1;
 			}
+			textureHandles.remove(t);
 		}
 		t.t = null;
 	}
@@ -2914,9 +2953,6 @@ class JSDriver extends h3d.impl.driver.Driver {
 		flushTransitions();
 		// the previous allocation is used by the copy : always release it later
 		disposeResource(prev);
-		#if ((hldx >= version("2.0.0")) || (js && dx12))
-		if( prev.page != null ) frame.placedToFree.push(prev);
-		#end
 		disposeTextureViews(prev);
 		t.t = td;
 		markUsed(t);
@@ -3444,6 +3480,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		pass.depthClamp = depthClamp || useDepthClamp;
 		pipelineBuilder.selectMaterial(pass);
 		pass.depthClamp = depthClamp;
+		currentPass = pass;
 		var st = pass.stencil;
 		if( st != null && curStencilRef != st.reference ) {
 			curStencilRef = st.reference;
@@ -3455,7 +3492,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 		for( h in handles ) {
 			var t = h.texture;
 			if ( h.handle == -1 )
-				throw "Handle is invalid";
+				throw 'Handle of disposed texture $t ${t.format} is still in use';
 			if( t != null && t.t == null && t.realloc != null ) {
 				var s = currentShader;
 				t.alloc();
@@ -3613,8 +3650,24 @@ class JSDriver extends h3d.impl.driver.Driver {
 		return Driver.createGraphicsPipelineState(p);
 	}
 
-	override function warmupShader( shader : hxsl.RuntimeShader) {
-		compileShader(shader);
+	override function warmupShader( shader : hxsl.RuntimeShader, compile = true, pipelines = true ) {
+		if( compile ) {
+			compileShader(shader, pipelines);
+			return;
+		}
+		if( !pipelines )
+			return;
+		#if nipa_mt_hxsl_cache
+		compileMutex.acquire();
+		var c = compiledShaders.get(shader.id);
+		compileMutex.release();
+		#else
+		var c = compiledShaders.get(shader.id);
+		#end
+		if( c == null )
+			compileShader(shader);
+		else
+			resolvePSOConfig(c);
 	}
 
 	function flushPipeline() : Bool {
@@ -3768,7 +3821,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	// --- DRAW etc.
 
 	override function draw( ibuf : Buffer, startIndex : Int, ntriangles : Int ) {
-		if ( (tmp.rect.right - tmp.rect.left) <= 0 || (tmp.rect.bottom - tmp.rect.top) <= 0 )
+		if ( currentPass.culling == Both || (tmp.rect.right - tmp.rect.left) <= 0 || (tmp.rect.bottom - tmp.rect.top) <= 0 )
 			return;
 
 		rebindStaleTables();
@@ -3784,7 +3837,7 @@ class JSDriver extends h3d.impl.driver.Driver {
 	}
 
 	override function drawInstanced(ibuf:Buffer, commands:InstanceBuffer) {
-		if ( (tmp.rect.right - tmp.rect.left) <= 0 || (tmp.rect.bottom - tmp.rect.top) <= 0 )
+		if ( currentPass.culling == Both || (tmp.rect.right - tmp.rect.left) <= 0 || (tmp.rect.bottom - tmp.rect.top) <= 0 )
 			return;
 
 		rebindStaleTables();
